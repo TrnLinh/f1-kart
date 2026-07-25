@@ -12,6 +12,10 @@ const CIRCUITS = [
   { id: "monaco", file: "mc-1929", targetLength: 2300, reverse: false },
   { id: "silverstone", file: "gb-1948", targetLength: 3500, reverse: false },
   { id: "suzuka", file: "jp-1962", targetLength: 3400, reverse: false, bridge: true },
+  { id: "spa", file: "be-1925", targetLength: 3800, reverse: false },
+  { id: "singapore", file: "sg-2008", targetLength: 2800, reverse: true },
+  { id: "bahrain", file: "bh-2002", targetLength: 3200, reverse: false },
+  { id: "interlagos", file: "br-1940", targetLength: 2900, reverse: false },
 ];
 
 const SPACING = 25; // meters between control points (game scale)
