@@ -309,7 +309,7 @@ export function buildTrack(layout) {
   const gantry = new THREE.Group();
   const postMat = new THREE.MeshLambertMaterial({ color: 0x23262e });
   const beamMat = new THREE.MeshLambertMaterial({ color: theme.accent });
-  const gw = start.bound + 1.2;
+  const gw = halfWidth + 2;
   for (const side of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.5, 0.7), postMat);
     post.position.copy(lateral(0, side * gw, 3.25));

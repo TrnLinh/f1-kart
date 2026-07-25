@@ -1,9 +1,12 @@
 import * as THREE from "three";
 import { TRACKS, trackById } from "./track/layouts.js";
 import { buildTrack } from "./track/builder.js";
+import { createCarMesh, CarPhysics } from "./car.js";
+import { createInput } from "./input.js";
+import { ChaseCamera } from "./chaseCamera.js";
+import { TrackLocator } from "./progress.js";
 
-// Temporary track-viewer harness for Task 5 verification; replaced by the
-// menu/game flow in later tasks. Pick a track with ?track=<id>.
+// Temporary drivable harness for Task 6; the menu/game flow replaces this.
 const app = document.getElementById("app");
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -18,6 +21,7 @@ const layout = trackById(params.get("track")) ?? TRACKS[0];
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(layout.theme.sky);
+scene.fog = new THREE.Fog(layout.theme.fog, 250, 900);
 
 const track = buildTrack(layout);
 scene.add(track.group);
@@ -33,22 +37,34 @@ scene.add(ground);
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 0.9));
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
-sun.position.set(200, 300, 100);
-scene.add(sun);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -90;
+sun.shadow.camera.right = 90;
+sun.shadow.camera.top = 90;
+sun.shadow.camera.bottom = -90;
+sun.shadow.camera.far = 500;
+scene.add(sun, sun.target);
+
+const car = createCarMesh();
+scene.add(car.group);
+
+const physics = new CarPhysics();
+physics.place(track.spawn.position, track.spawn.heading);
+
+const locator = new TrackLocator(track.samples, track.length);
+locator.reset(track.spawn.index);
+
+const input = createInput();
 
 const camera = new THREE.PerspectiveCamera(
-  55,
+  62,
   window.innerWidth / window.innerHeight,
-  0.5,
-  6000
+  0.3,
+  3000
 );
-
-// Fit the whole track in view, slowly orbiting; ?low=1 for a close-up
-const box = new THREE.Box3().setFromObject(track.group);
-const center = box.getCenter(new THREE.Vector3());
-const size = box.getSize(new THREE.Vector3());
-const radius = Math.max(size.x, size.z) * 0.72;
-const low = params.get("low") === "1";
+const chase = new ChaseCamera(camera);
+chase.snapTo(physics.position, physics.heading);
 
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -56,23 +72,71 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-let angle = Math.PI / 4;
+const KERB_REACH = 1.4;
+const clock = new THREE.Clock();
+
 renderer.setAnimationLoop(() => {
-  angle += 0.0012;
-  if (low) {
-    const frac = Number(params.get("at") ?? "0");
-    const p = frac
-      ? track.samples[Math.floor(frac * track.samples.length)].pos
-      : track.spawn.position;
-    camera.position.set(p.x + 40 * Math.cos(angle), p.y + 1.5, p.z + 40 * Math.sin(angle));
-    camera.lookAt(p.x, p.y, p.z);
-  } else {
-    camera.position.set(
-      center.x + radius * Math.cos(angle),
-      radius * 0.85,
-      center.z + radius * Math.sin(angle)
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const state = input.get();
+
+  let at = locator.update(physics.position);
+
+  if (state.reset) {
+    physics.place(
+      new THREE.Vector3(at.center.x, at.height, at.center.z),
+      Math.atan2(at.tangent.x, at.tangent.z)
     );
-    camera.lookAt(center.x, 0, center.z);
+    chase.snapTo(physics.position, physics.heading);
   }
+
+  const absLat = Math.abs(at.lateral);
+  const surface =
+    absLat <= track.halfWidth
+      ? "road"
+      : absLat <= track.halfWidth + KERB_REACH
+        ? "kerb"
+        : "grass";
+
+  physics.update(state, dt, surface);
+  at = locator.update(physics.position);
+
+  // Soft wall at the per-sample boundary: clamp position, kill outward velocity
+  const bound = track.samples[at.index].bound - 0.9; // keep car body off the wall
+  if (Math.abs(at.lateral) > bound) {
+    const side = Math.sign(at.lateral);
+    physics.position.set(
+      at.center.x + at.normal.x * bound * side,
+      physics.position.y,
+      at.center.z + at.normal.z * bound * side
+    );
+    const outward = physics.velocity.dot(
+      new THREE.Vector3(at.normal.x, 0, at.normal.z).multiplyScalar(side)
+    );
+    if (outward > 0) {
+      physics.velocity.addScaledVector(
+        new THREE.Vector3(at.normal.x, 0, at.normal.z),
+        -outward * side
+      );
+      physics.velocity.multiplyScalar(0.96); // scrub a little speed on contact
+    }
+  }
+
+  // Follow track elevation (Suzuka bridge)
+  physics.position.y +=
+    (at.height - physics.position.y) * Math.min(1, dt * 12);
+
+  car.group.position.copy(physics.position);
+  car.group.rotation.set(0, physics.heading, 0);
+  car.group.rotation.z = physics.steerSmooth * Math.min(1, physics.speed / 40) * 0.07;
+
+  const roll = (physics.forwardSpeed / 0.46) * dt;
+  for (const w of car.wheels) w.rotation.x += roll;
+  for (const p of car.frontPivots) p.rotation.y = physics.steerSmooth * 0.35;
+
+  // Shadow camera follows the car
+  sun.position.set(physics.position.x + 120, 200, physics.position.z + 60);
+  sun.target.position.copy(physics.position);
+
+  chase.update(physics.position, physics.heading, physics.speed, dt);
   renderer.render(scene, camera);
 });

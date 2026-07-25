@@ -22,10 +22,12 @@ for (const spec of actions) {
     await page.mouse.click(x, y);
     await page.waitForTimeout(300);
   } else {
-    const [key, hold = "500"] = spec.split(":");
-    await page.keyboard.down(key);
+    // "ArrowUp+ArrowLeft:2000" holds both keys together for 2000 ms
+    const [keys, hold = "500"] = spec.split(":");
+    const list = keys.split("+");
+    for (const k of list) await page.keyboard.down(k);
     await page.waitForTimeout(Number(hold));
-    await page.keyboard.up(key);
+    for (const k of list) await page.keyboard.up(k);
   }
 }
 
