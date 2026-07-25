@@ -2,7 +2,7 @@
 // scripts/generate-layouts.mjs. roadWidth is the full asphalt width;
 // boundary is grass width beyond the kerb before the wall (Monaco is
 // armco-tight like the real street circuit).
-import { POINTS } from "./layoutPoints.js";
+import { POINTS, LIFTS } from "./layoutPoints.js";
 
 export const TRACKS = [
   {
@@ -72,6 +72,7 @@ export const TRACKS = [
       fog: 0xc2ddef,
     },
     points: POINTS.suzuka,
+    lift: LIFTS.suzuka,
   },
 ];
 

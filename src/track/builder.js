@@ -50,12 +50,28 @@ export function buildTrack(layout) {
     samples[i].curvature = sum / 9;
   }
 
+  // Per-sample bridge lift (meters), interpolated from the layout's
+  // control-point lift mask. Zero everywhere on tracks without a crossover.
+  // Both the control points and the spaced samples are uniform in arc length,
+  // so sample i maps to control-point position (i / n) * P.
+  const ctrlLift = layout.lift;
+  const P = pts.length;
+  for (let i = 0; i < n; i++) {
+    let liftM = 0;
+    if (ctrlLift) {
+      const p = (i / n) * P;
+      const a = Math.floor(p) % P;
+      liftM = THREE.MathUtils.lerp(ctrlLift[a], ctrlLift[(a + 1) % P], p - Math.floor(p));
+    }
+    samples[i].lift = liftM;
+    samples[i].groundY = samples[i].pos.y - liftM;
+  }
+
   // Physics boundary per sample: tight rails on the bridge, open run-off
   // (or Monaco armco) elsewhere.
   for (const s of samples) {
-    const lift = THREE.MathUtils.clamp(s.pos.y / 4, 0, 1);
-    s.bound =
-      halfWidth + THREE.MathUtils.lerp(layout.boundary, BRIDGE_RAIL, lift);
+    const rail = THREE.MathUtils.clamp(s.lift / 4, 0, 1);
+    s.bound = halfWidth + THREE.MathUtils.lerp(layout.boundary, BRIDGE_RAIL, rail);
   }
 
   const group = new THREE.Group();
@@ -223,9 +239,9 @@ export function buildTrack(layout) {
   }
 
   // Bridge dressing where the track is elevated: side skirts and pillars
-  const elevated = samples.some((s) => s.pos.y > 0.5);
+  const elevated = samples.some((s) => s.lift > 0.5);
   if (elevated) {
-    const skirtIdx = allIdx.filter((i) => samples[i].pos.y > 0.15);
+    const skirtIdx = allIdx.filter((i) => samples[i].lift > 0.15);
     for (const side of [-1, 1]) {
       const geo = stripGeometry(
         skirtIdx,
@@ -262,7 +278,7 @@ export function buildTrack(layout) {
     const pillarMat = new THREE.MeshLambertMaterial({ color: 0xb9b2a4 });
     for (let i = 0; i < n; i += 7) {
       const s = samples[i];
-      if (s.pos.y < 1.6) continue;
+      if (s.lift < 1.6) continue;
       // never drop a pillar onto the road passing underneath
       let clear = true;
       for (let j = 0; j < n; j++) {
@@ -275,9 +291,9 @@ export function buildTrack(layout) {
         }
       }
       if (!clear) continue;
-      const h = s.pos.y - 0.8;
+      const h = s.lift - 0.8;
       const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.6, h, 1.6), pillarMat);
-      pillar.position.set(s.pos.x, h / 2, s.pos.z);
+      pillar.position.set(s.pos.x, s.groundY + h / 2, s.pos.z);
       pillar.castShadow = true;
       group.add(pillar);
     }

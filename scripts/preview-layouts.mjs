@@ -25,7 +25,8 @@ for (const track of TRACKS) {
     const p = pts[i % pts.length];
     const cmd = `${i === 0 ? "M" : "L"}${X(p[0])},${Z(p[2])} `;
     flat += cmd;
-    if (p[1] > 0.3) bridge += `${bridge === "" ? "M" : "L"}${X(p[0])},${Z(p[2])} `;
+    if ((track.lift?.[i % pts.length] ?? 0) > 0.3)
+      bridge += `${bridge === "" ? "M" : "L"}${X(p[0])},${Z(p[2])} `;
   }
 
   const p0 = pts[0];
