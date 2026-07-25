@@ -1,0 +1,278 @@
+import * as THREE from "three";
+import { buildTrack } from "./track/builder.js";
+import { createCarMesh, CarPhysics } from "./car.js";
+import { createInput } from "./input.js";
+import { ChaseCamera } from "./chaseCamera.js";
+import { TrackLocator } from "./progress.js";
+import { LapTimer, loadBest, saveBest } from "./timing.js";
+import { Hud } from "./hud.js";
+
+const KERB_REACH = 1.4;
+
+// One racing session on one track: scene, physics, timing, HUD, F1 start
+// lights, pause. Owned by main.js which calls update(dt) every frame.
+export class Game {
+  constructor(uiRoot, renderer, layout, { onExit } = {}) {
+    this.renderer = renderer;
+    this.layout = layout;
+    this.onExit = onExit;
+    this.uiRoot = uiRoot;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(layout.theme.sky);
+    this.scene.fog = new THREE.Fog(layout.theme.fog, 250, 900);
+
+    this.track = buildTrack(layout);
+    this.scene.add(this.track.group);
+
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(2600, 48),
+      new THREE.MeshLambertMaterial({ color: layout.theme.grass })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.08;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 0.9));
+    this.sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(this.sun.shadow.camera, {
+      left: -90,
+      right: 90,
+      top: 90,
+      bottom: -90,
+      far: 500,
+    });
+    this.scene.add(this.sun, this.sun.target);
+
+    this.car = createCarMesh();
+    this.scene.add(this.car.group);
+
+    this.physics = new CarPhysics();
+    this.locator = new TrackLocator(this.track.samples, this.track.length);
+    this.input = createInput();
+    this.input.onPause(() => this.#togglePause());
+
+    this.camera = new THREE.PerspectiveCamera(
+      62,
+      window.innerWidth / window.innerHeight,
+      0.3,
+      3000
+    );
+    this.chase = new ChaseCamera(this.camera);
+
+    this.hud = new Hud(uiRoot, layout, this.track.samples);
+    this.bestMs = loadBest(layout.id);
+    this.hud.setTimes({ current: 0, last: null, best: this.bestMs });
+
+    this.#buildPauseOverlay();
+    this.#startSession();
+  }
+
+  #startSession() {
+    this.physics.place(this.track.spawn.position, this.track.spawn.heading);
+    this.locator.reset(this.track.spawn.index);
+    this.chase.snapTo(this.physics.position, this.physics.heading);
+    this.timer = new LapTimer(this.track.length);
+    this.bestSectors = [null, null];
+    this.hud.setTimes({ current: 0, last: null, best: this.bestMs });
+
+    // F1 start: five red lights at intervals, a breath, then lights out
+    this.state = "lights";
+    this.lightsOn = 0;
+    this.lightsClock = 0;
+    this.lightsHold = 0.4 + Math.random() * 0.7;
+    this.hud.showLights(0);
+  }
+
+  #togglePause() {
+    if (this.state === "paused") {
+      this.state = this.stateBeforePause;
+      this.overlay.classList.remove("show");
+    } else if (this.state === "running" || this.state === "lights") {
+      this.stateBeforePause = this.state;
+      this.state = "paused";
+      this.overlay.classList.add("show");
+    }
+  }
+
+  #buildPauseOverlay() {
+    this.overlay = document.createElement("div");
+    this.overlay.className = "pause-overlay";
+    this.overlay.innerHTML = `
+      <div class="pause-panel">
+        <h2>PAUSED</h2>
+        <button data-act="resume">Resume</button>
+        <button data-act="restart">Restart</button>
+        <button data-act="exit">Back to menu</button>
+      </div>`;
+    this.overlay.addEventListener("click", (e) => {
+      const act = e.target.dataset?.act;
+      if (act === "resume") this.#togglePause();
+      if (act === "restart") {
+        this.overlay.classList.remove("show");
+        this.#startSession();
+      }
+      if (act === "exit") this.onExit?.();
+    });
+    this.uiRoot.appendChild(this.overlay);
+  }
+
+  resize() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+  }
+
+  update(dt) {
+    if (this.state === "paused") {
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+
+    if (this.state === "lights") {
+      this.lightsClock += dt;
+      const target = Math.min(5, Math.floor(this.lightsClock / 0.75));
+      if (target !== this.lightsOn) {
+        this.lightsOn = target;
+        this.hud.showLights(target);
+      }
+      if (this.lightsClock > 5 * 0.75 + this.lightsHold) {
+        this.state = "running";
+        this.hud.hideLights();
+      }
+    }
+
+    const state = this.state === "running" ? this.input.get() : {
+      throttle: 0,
+      brake: 0,
+      steer: 0,
+      reset: false,
+    };
+
+    let at = this.locator.update(this.physics.position);
+
+    if (state.reset) {
+      this.physics.place(
+        new THREE.Vector3(at.center.x, at.height, at.center.z),
+        Math.atan2(at.tangent.x, at.tangent.z)
+      );
+      this.chase.snapTo(this.physics.position, this.physics.heading);
+    }
+
+    const absLat = Math.abs(at.lateral);
+    const surface =
+      absLat <= this.track.halfWidth
+        ? "road"
+        : absLat <= this.track.halfWidth + KERB_REACH
+          ? "kerb"
+          : "grass";
+
+    this.physics.update(state, dt, surface);
+    at = this.locator.update(this.physics.position);
+
+    // Soft wall: clamp position, kill outward velocity, scrub some speed
+    const bound = this.track.samples[at.index].bound - 0.9;
+    if (Math.abs(at.lateral) > bound) {
+      const side = Math.sign(at.lateral);
+      this.physics.position.set(
+        at.center.x + at.normal.x * bound * side,
+        this.physics.position.y,
+        at.center.z + at.normal.z * bound * side
+      );
+      const n = new THREE.Vector3(at.normal.x, 0, at.normal.z);
+      const outward = this.physics.velocity.dot(n) * side;
+      if (outward > 0) {
+        this.physics.velocity.addScaledVector(n, -outward * side);
+        this.physics.velocity.multiplyScalar(0.96);
+        this.physics.fwd *= 0.985;
+      }
+    }
+
+    this.physics.position.y +=
+      (at.height - this.physics.position.y) * Math.min(1, dt * 12);
+
+    // Timing
+    if (this.state === "running") {
+      const events = this.timer.update(at.dist, dt * 1000);
+      for (const ev of events) {
+        if (ev.type === "sector") {
+          const prevBest = this.bestSectors[ev.index];
+          this.hud.sectorSplit(
+            ev.index,
+            ev.time,
+            prevBest == null ? null : ev.time - prevBest
+          );
+          this.bestSectors[ev.index] =
+            prevBest == null ? ev.time : Math.min(prevBest, ev.time);
+        } else if (ev.type === "lap") {
+          const isBest = this.bestMs == null || ev.time < this.bestMs;
+          if (isBest) {
+            this.bestMs = ev.time;
+            saveBest(this.layout.id, ev.time);
+          }
+          this.hud.lapFlash(ev.time, isBest);
+          this.hud.setTimes({
+            current: 0,
+            last: ev.time,
+            best: this.bestMs,
+          });
+        }
+      }
+    }
+
+    // Car visuals
+    this.car.group.position.copy(this.physics.position);
+    this.car.group.rotation.set(0, this.physics.heading, 0);
+    this.car.group.rotation.z =
+      this.physics.steerSmooth * Math.min(1, this.physics.speed / 40) * 0.07;
+    const roll = (this.physics.forwardSpeed / 0.46) * dt;
+    for (const w of this.car.wheels) w.rotation.x += roll;
+    for (const p of this.car.frontPivots)
+      p.rotation.y = this.physics.steerSmooth * 0.35;
+
+    this.sun.position.set(
+      this.physics.position.x + 120,
+      200,
+      this.physics.position.z + 60
+    );
+    this.sun.target.position.copy(this.physics.position);
+
+    this.chase.update(
+      this.physics.position,
+      this.physics.heading,
+      this.physics.speed,
+      dt
+    );
+
+    // HUD
+    const kmh = this.physics.forwardSpeed * 3.6;
+    const gear =
+      this.physics.forwardSpeed < -0.5
+        ? "R"
+        : this.physics.speed < 0.5
+          ? "N"
+          : String(Math.min(8, 1 + Math.floor(this.physics.speed / 9.5)));
+    this.hud.setSpeed(kmh, gear);
+    if (this.state === "running")
+      this.hud.setTimes({ current: this.timer.currentMs });
+    this.hud.updateMinimap(this.physics.position.x, this.physics.position.z);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose() {
+    this.input.dispose();
+    this.hud.dispose();
+    this.overlay.remove();
+    this.scene.traverse((obj) => {
+      obj.geometry?.dispose?.();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m) => {
+        m?.map?.dispose?.();
+        m?.dispose?.();
+      });
+    });
+  }
+}
