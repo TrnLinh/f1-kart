@@ -7,6 +7,9 @@ import * as THREE from "three";
 const NEAR = 240; // samples beyond this distance don't influence a point
 const FADE_START = 140;
 const FADE_END = 240;
+const CORRIDOR = 9; // ground this close to a centerline follows it exactly
+const CLAMP_FULL = 7; // full corridor clamp when the track is this close…
+const CLAMP_NONE = 13; // …blending back to the wide-area average by here
 const CELL = 14; // target grid cell size in meters
 const MARGIN = 1000; // heightfield extends this far beyond the track bbox
 
@@ -19,6 +22,8 @@ export function makeGroundHeight(samples) {
   return (x, z) => {
     let wSum = 0;
     let hSum = 0;
+    let wNear = 0;
+    let hNear = 0;
     let dMin2 = Infinity;
     for (const s of src) {
       const dx = x - s.x;
@@ -26,15 +31,30 @@ export function makeGroundHeight(samples) {
       const d2 = dx * dx + dz * dz;
       if (d2 < dMin2) dMin2 = d2;
       if (d2 > NEAR * NEAR) continue;
-      const w = 1 / (d2 + 25);
+      // Squared inverse-distance keeps the local section dominant so real
+      // hillside sections 30-60 m away can't pull the ground above the road.
+      const w = 1 / ((d2 + 25) * (d2 + 25));
       wSum += w;
       hSum += w * s.y;
+      if (d2 < CORRIDOR * CORRIDOR) {
+        wNear += w;
+        hNear += w * s.y;
+      }
     }
     if (wSum === 0) return 0;
     const d = Math.sqrt(dMin2);
+    let h = hSum / wSum;
+    // On and right beside the road, pin the ground to the local centerline
+    // height so grass never rises through the asphalt (e.g. Monaco's stacked
+    // switchbacks, where another section runs ~14 m away and ~7 m higher).
+    if (wNear > 0 && d < CLAMP_NONE) {
+      const u = Math.min(1, Math.max(0, (d - CLAMP_FULL) / (CLAMP_NONE - CLAMP_FULL)));
+      const clamp = 1 - u * u * (3 - 2 * u); // smoothstep out of the corridor
+      h += (hNear / wNear - h) * clamp;
+    }
     const t = Math.min(1, Math.max(0, (d - FADE_START) / (FADE_END - FADE_START)));
     const fade = 1 - t * t * (3 - 2 * t); // smoothstep down to flat
-    return (hSum / wSum) * fade;
+    return h * fade;
   };
 }
 
