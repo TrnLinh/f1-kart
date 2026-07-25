@@ -7,6 +7,7 @@ import { TrackLocator } from "./progress.js";
 import { LapTimer, loadBest, saveBest } from "./timing.js";
 import { Hud } from "./hud.js";
 import { addScenery } from "./track/scenery.js";
+import { createTerrain } from "./track/terrain.js";
 
 const KERB_REACH = 1.4;
 
@@ -26,17 +27,11 @@ export class Game {
     this.track = buildTrack(layout);
     this.scene.add(this.track.group);
 
-    this.scenery = addScenery(layout, this.track);
-    this.scene.add(this.scenery.group);
+    this.terrain = createTerrain(this.track, layout.theme);
+    this.scene.add(this.terrain.mesh);
 
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(2600, 48),
-      new THREE.MeshLambertMaterial({ color: layout.theme.grass })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.08;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+    this.scenery = addScenery(layout, this.track, this.terrain);
+    this.scene.add(this.scenery.group);
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 0.9));
     this.sun = new THREE.DirectionalLight(0xfff4e0, 1.6);

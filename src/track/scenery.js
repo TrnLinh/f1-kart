@@ -2,10 +2,11 @@ import * as THREE from "three";
 
 // Themed trackside scenery, all placed with a clearance check against the
 // centerline so nothing lands on the road. Returns { group, update(dt) }.
-export function addScenery(layout, trackData) {
+export function addScenery(layout, trackData, terrain) {
   const group = new THREE.Group();
   const updaters = [];
   const { samples } = trackData;
+  const groundAt = terrain?.heightAt ?? (() => 0);
   const n = samples.length;
   const rand = mulberry32(hashCode(layout.id));
 
@@ -91,7 +92,7 @@ export function addScenery(layout, trackData) {
       if (!isClear(x, z, 4)) continue;
       const sc = 0.75 + rand() * 0.8;
       m.makeScale(sc, sc * (0.85 + rand() * 0.35), sc);
-      m.setPosition(x, 0, z);
+      m.setPosition(x, groundAt(x, z), z);
       trunks.setMatrixAt(placed, m);
       canopies.setMatrixAt(placed, m);
       color.set(palette[Math.floor(rand() * palette.length)]);
@@ -139,7 +140,7 @@ export function addScenery(layout, trackData) {
       stand.add(pole);
     }
     stand.add(seats, crowd, roof);
-    stand.position.set(x, 0, z);
+    stand.position.set(x, groundAt(x, z), z);
     // long axis parallel to the track
     stand.rotation.y = Math.atan2(s.tangent.x, s.tangent.z) + Math.PI / 2;
     group.add(stand);
@@ -195,7 +196,7 @@ export function addScenery(layout, trackData) {
         new THREE.Vector3(0, 1, 0),
         Math.atan2(s.tangent.x, s.tangent.z) + (rand() - 0.5) * 0.3
       );
-      m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(w, h, 8 + rand() * 10));
+      m.compose(new THREE.Vector3(x, groundAt(x, z), z), q, new THREE.Vector3(w, h, 8 + rand() * 10));
       buildings.setMatrixAt(placed, m);
       color.set(palette[Math.floor(rand() * palette.length)]);
       buildings.setColorAt(placed, color);
@@ -249,7 +250,7 @@ export function addScenery(layout, trackData) {
       }
       const hub = new THREE.Group();
       hub.add(wheel);
-      hub.position.set(spot.x, R + 6, spot.z);
+      hub.position.set(spot.x, R + 6 + groundAt(spot.x, spot.z), spot.z);
       // A-frame legs
       const legMat = new THREE.MeshLambertMaterial({ color: 0x9aa2ad });
       for (const side of [-1, 1]) {

@@ -1,0 +1,71 @@
+import * as THREE from "three";
+
+// Ground that follows the track: inverse-distance-weighted blend of nearby
+// centerline ground heights (track height minus bridge lift), eased to a
+// flat world beyond FADE_END. Keeps grass meeting the road on hills without
+// modelling real off-track terrain.
+const NEAR = 240; // samples beyond this distance don't influence a point
+const FADE_START = 140;
+const FADE_END = 240;
+const CELL = 14; // target grid cell size in meters
+const MARGIN = 1000; // heightfield extends this far beyond the track bbox
+
+export function makeGroundHeight(samples) {
+  const src = [];
+  for (let i = 0; i < samples.length; i += 2) {
+    const s = samples[i];
+    src.push({ x: s.pos.x, z: s.pos.z, y: s.pos.y - (s.lift ?? 0) });
+  }
+  return (x, z) => {
+    let wSum = 0;
+    let hSum = 0;
+    let dMin2 = Infinity;
+    for (const s of src) {
+      const dx = x - s.x;
+      const dz = z - s.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < dMin2) dMin2 = d2;
+      if (d2 > NEAR * NEAR) continue;
+      const w = 1 / (d2 + 25);
+      wSum += w;
+      hSum += w * s.y;
+    }
+    if (wSum === 0) return 0;
+    const d = Math.sqrt(dMin2);
+    const t = Math.min(1, Math.max(0, (d - FADE_START) / (FADE_END - FADE_START)));
+    const fade = 1 - t * t * (3 - 2 * t); // smoothstep down to flat
+    return (hSum / wSum) * fade;
+  };
+}
+
+export function createTerrain(trackData, theme) {
+  const { samples } = trackData;
+  const heightAt = makeGroundHeight(samples);
+  const xs = samples.map((s) => s.pos.x);
+  const zs = samples.map((s) => s.pos.z);
+  const minX = Math.min(...xs) - MARGIN;
+  const maxX = Math.max(...xs) + MARGIN;
+  const minZ = Math.min(...zs) - MARGIN;
+  const maxZ = Math.max(...zs) + MARGIN;
+  const w = maxX - minX;
+  const h = maxZ - minZ;
+  const cx = (minX + maxX) / 2;
+  const cz = (minZ + maxZ) / 2;
+  const segs = Math.min(200, Math.round(Math.max(w, h) / CELL));
+
+  const geo = new THREE.PlaneGeometry(w, h, segs, segs);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  // sit slightly below the road so the ribbon never z-fights the ground
+  for (let i = 0; i < pos.count; i++)
+    pos.setY(i, heightAt(pos.getX(i) + cx, pos.getZ(i) + cz) - 0.08);
+  geo.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshLambertMaterial({ color: theme.grass })
+  );
+  mesh.position.set(cx, 0, cz);
+  mesh.receiveShadow = true;
+  return { mesh, heightAt };
+}
