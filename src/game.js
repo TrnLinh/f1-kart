@@ -6,6 +6,7 @@ import { ChaseCamera } from "./chaseCamera.js";
 import { TrackLocator } from "./progress.js";
 import { LapTimer, loadBest, saveBest } from "./timing.js";
 import { Hud } from "./hud.js";
+import { addScenery } from "./track/scenery.js";
 
 const KERB_REACH = 1.4;
 
@@ -24,6 +25,9 @@ export class Game {
 
     this.track = buildTrack(layout);
     this.scene.add(this.track.group);
+
+    this.scenery = addScenery(layout, this.track);
+    this.scene.add(this.scenery.group);
 
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(2600, 48),
@@ -130,6 +134,8 @@ export class Game {
       this.renderer.render(this.scene, this.camera);
       return;
     }
+
+    this.scenery.update(dt);
 
     if (this.state === "lights") {
       this.lightsClock += dt;
