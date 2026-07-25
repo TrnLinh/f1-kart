@@ -1,0 +1,46 @@
+:root {
+  --font: "Titillium Web", system-ui, sans-serif;
+  --ink: #16181f;
+  --paper: #f7f4ec;
+  --red: #e5322e;
+  --white: #ffffff;
+  --asphalt: #3c4048;
+  --grass: #4fae4e;
+  --gold: #ffca28;
+  --purple: #a56bff;
+  --green: #37d67a;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+#app,
+#app canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+#ui > * {
+  pointer-events: auto;
+}
