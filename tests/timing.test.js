@@ -58,9 +58,11 @@ describe("LapTimer", () => {
   it("emits lap event on wrap with total time and resets", () => {
     const t = new LapTimer(L);
     const events = runSequence(t, [
-      [1100, 20000], // S1
-      [2100, 20000], // S2
-      [2900, 20000],
+      [999, 20000],
+      [1100, 500], // S1
+      [1999, 20000],
+      [2100, 500], // S2
+      [2900, 19000],
       [50, 1000], // wrap: 2900 -> 50
     ]);
     const lap = events.find((e) => e.type === "lap");
@@ -86,10 +88,16 @@ describe("LapTimer", () => {
     t.update(2900, 1000); // spawn near the line, no sectors crossed
     const events = t.update(50, 1000);
     expect(events.filter((e) => e.type === "lap")).toEqual([]);
-    // then a real lap works
+    // then a real lap works (crossings via plausible per-frame steps)
     const more = runSequence(t, [
+      [500, 1000],
+      [990, 1000],
       [1100, 1000],
+      [1600, 1000],
+      [1990, 1000],
       [2100, 1000],
+      [2600, 1000],
+      [2990, 1000],
       [40, 1000],
     ]);
     expect(more.filter((e) => e.type === "lap")).toHaveLength(1);
