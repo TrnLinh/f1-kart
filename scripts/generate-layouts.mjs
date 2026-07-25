@@ -3,7 +3,8 @@
 // src/track/layoutPoints.js: equirectangular projection to meters, uniform
 // resample, scale to a game target length, and baked bridge elevation for
 // Suzuka's figure-8 crossover.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { medianFilter3, smoothCircular } from "../src/track/profile.js";
 
 const CIRCUITS = [
   { id: "monza", file: "it-1922", targetLength: 3400, reverse: false },
@@ -16,13 +17,48 @@ const SPACING = 25; // meters between control points (game scale)
 const BRIDGE_HEIGHT = 6;
 const BRIDGE_RAMP = 110; // meters of ramp either side of the crossing
 
+const ELEV_URL = "https://api.opentopodata.org/v1/mapzen";
+
+// One-time bake with a committed cache: scratch/elev-<id>.json. Batches of
+// <=100 locations, >=1s apart (public API limits). Fails loudly rather than
+// baking a flat or partial profile.
+async function fetchElevations(id, latlons) {
+  const cachePath = `scratch/elev-${id}.json`;
+  if (existsSync(cachePath)) {
+    const cached = JSON.parse(readFileSync(cachePath, "utf8"));
+    if (cached.length === latlons.length) return cached;
+    console.log(`${id}: cache is stale (${cached.length} != ${latlons.length}), refetching`);
+  }
+  const out = [];
+  for (let i = 0; i < latlons.length; i += 100) {
+    const batch = latlons.slice(i, i + 100);
+    const locs = batch
+      .map(([lat, lon]) => `${lat.toFixed(6)},${lon.toFixed(6)}`)
+      .join("|");
+    const res = await fetch(`${ELEV_URL}?locations=${locs}`);
+    if (!res.ok) throw new Error(`${id}: elevation API HTTP ${res.status}`);
+    const data = await res.json();
+    if (data.status !== "OK") throw new Error(`${id}: elevation API ${data.status}`);
+    for (const r of data.results) {
+      if (r.elevation == null || Number.isNaN(r.elevation))
+        throw new Error(`${id}: null elevation at ${r.location.lat},${r.location.lng}`);
+      out.push(r.elevation);
+    }
+    if (i + 100 < latlons.length) await new Promise((r) => setTimeout(r, 1100));
+  }
+  writeFileSync(cachePath, JSON.stringify(out));
+  return out;
+}
+
 function project(coords) {
   const lat0 = coords.reduce((s, c) => s + c[1], 0) / coords.length;
   const lon0 = coords.reduce((s, c) => s + c[0], 0) / coords.length;
   const kx = 111320 * Math.cos((lat0 * Math.PI) / 180);
   const kz = 110540;
   // north = -z so an SVG with y=z reads like a map
-  return coords.map(([lon, lat]) => [(lon - lon0) * kx, -(lat - lat0) * kz]);
+  const pts = coords.map(([lon, lat]) => [(lon - lon0) * kx, -(lat - lat0) * kz]);
+  const toLatLon = (x, z) => [lat0 - z / kz, lon0 + x / kx];
+  return { pts, toLatLon };
 }
 
 function polylineLength(pts, closed = true) {
@@ -95,14 +131,22 @@ for (const c of CIRCUITS) {
   if (f[0] === l[0] && f[1] === l[1]) coords.pop();
   if (c.reverse) coords = [coords[0], ...coords.slice(1).reverse()];
 
-  let pts = project(coords);
+  let { pts, toLatLon } = project(coords);
   const realLen = polylineLength(pts);
   const scale = c.targetLength / realLen;
   pts = pts.map(([x, z]) => [x * scale, z * scale]);
   pts = resample(pts, SPACING);
 
-  // Terrain elevation per control point — zeros until Task 4 bakes real DEM data.
-  const terrain = new Array(pts.length).fill(0);
+  // Real terrain elevation at each control point, cleaned and game-scaled.
+  const latlons = pts.map(([x, z]) => toLatLon(x / scale, z / scale));
+  let terrain = await fetchElevations(c.id, latlons);
+  terrain = medianFilter3(terrain);
+  terrain = smoothCircular(terrain, 5); // ~125 m window at 25 m spacing
+  const minH = Math.min(...terrain);
+  terrain = terrain.map((h) => (h - minH) * scale * (c.verticalScale ?? 1));
+  console.log(
+    `${c.id}: elevation range ${Math.max(...terrain).toFixed(1)} m (game scale)`
+  );
 
   // Bridge lift in meters above local terrain, cosine ramp both sides.
   const lifts = new Array(pts.length).fill(0);

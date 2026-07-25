@@ -1,4 +1,6 @@
 node_modules
 dist
-scratch
+scratch/*
+!scratch/*.geojson
+!scratch/elev-*.json
 .DS_Store
