@@ -7,11 +7,20 @@ import * as THREE from "three";
 const NEAR = 240; // samples beyond this distance don't influence a point
 const FADE_START = 140;
 const FADE_END = 240;
-const CORRIDOR = 9; // ground this close to a centerline follows it exactly
-const CLAMP_FULL = 7; // full corridor clamp when the track is this close…
-const CLAMP_NONE = 13; // …blending back to the wide-area average by here
+const CLAMP_FULL = 7; // corridor clamp at full strength this close to a sample…
+const CLAMP_NONE = 13; // …fading smoothly to zero by here
 const CELL = 14; // target grid cell size in meters
 const MARGIN = 1000; // heightfield extends this far beyond the track bbox
+
+// 1 → 0 smoothstep fade of the corridor clamp between CLAMP_FULL and
+// CLAMP_NONE. Used both per sample (so the corridor window opens/closes
+// continuously as samples enter it) and on the blend strength (so the clamp
+// releases continuously with distance) — a hard cutoff on either produces a
+// visible cliff in the ground.
+function clampFade(d) {
+  const u = Math.min(1, Math.max(0, (d - CLAMP_FULL) / (CLAMP_NONE - CLAMP_FULL)));
+  return 1 - u * u * (3 - 2 * u);
+}
 
 export function makeGroundHeight(samples) {
   const src = [];
@@ -36,9 +45,10 @@ export function makeGroundHeight(samples) {
       const w = 1 / ((d2 + 25) * (d2 + 25));
       wSum += w;
       hSum += w * s.y;
-      if (d2 < CORRIDOR * CORRIDOR) {
-        wNear += w;
-        hNear += w * s.y;
+      if (d2 < CLAMP_NONE * CLAMP_NONE) {
+        const cw = w * clampFade(Math.sqrt(d2));
+        wNear += cw;
+        hNear += cw * s.y;
       }
     }
     if (wSum === 0) return 0;
@@ -47,11 +57,9 @@ export function makeGroundHeight(samples) {
     // On and right beside the road, pin the ground to the local centerline
     // height so grass never rises through the asphalt (e.g. Monaco's stacked
     // switchbacks, where another section runs ~14 m away and ~7 m higher).
-    if (wNear > 0 && d < CLAMP_NONE) {
-      const u = Math.min(1, Math.max(0, (d - CLAMP_FULL) / (CLAMP_NONE - CLAMP_FULL)));
-      const clamp = 1 - u * u * (3 - 2 * u); // smoothstep out of the corridor
-      h += (hNear / wNear - h) * clamp;
-    }
+    // wNear > 0 ⟺ d < CLAMP_NONE ⟺ clampFade(d) > 0, so the corridor window
+    // and the blend fade-out coincide and the clamp releases continuously.
+    if (wNear > 0) h += (hNear / wNear - h) * clampFade(d);
     const t = Math.min(1, Math.max(0, (d - FADE_START) / (FADE_END - FADE_START)));
     const fade = 1 - t * t * (3 - 2 * t); // smoothstep down to flat
     return h * fade;
