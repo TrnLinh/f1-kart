@@ -4,6 +4,7 @@
 // resample, scale to a game target length, and baked bridge elevation for
 // Suzuka's figure-8 crossover.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { medianFilter3, smoothCircular } from "../src/track/profile.js";
 
 const CIRCUITS = [
@@ -19,15 +20,46 @@ const BRIDGE_RAMP = 110; // meters of ramp either side of the crossing
 
 const ELEV_URL = "https://api.opentopodata.org/v1/mapzen";
 
-// One-time bake with a committed cache: scratch/elev-<id>.json. Batches of
+// Global (module-level) throttle so consecutive API requests stay >=1.1 s
+// apart across tracks, not just within one track's batches.
+let lastRequestAt = 0;
+async function throttledFetch(url) {
+  const wait = lastRequestAt + 1100 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastRequestAt = Date.now();
+  return fetch(url);
+}
+
+// Fingerprint of the exact locations a cache was fetched for, so any change
+// to the request — reverse, geojson edits, targetLength — invalidates it.
+// (Point count alone is blind to e.g. reversing the layout.)
+function latlonsKey(latlons) {
+  const h = createHash("sha256");
+  for (const [lat, lon] of latlons) h.update(`${lat.toFixed(6)},${lon.toFixed(6)};`);
+  return h.digest("hex").slice(0, 16);
+}
+
+// One-time bake with a committed cache: scratch/elev-<id>.json, stored as
+// { key, values } where key fingerprints the request latlons. Batches of
 // <=100 locations, >=1s apart (public API limits). Fails loudly rather than
 // baking a flat or partial profile.
 async function fetchElevations(id, latlons) {
   const cachePath = `scratch/elev-${id}.json`;
+  const key = latlonsKey(latlons);
   if (existsSync(cachePath)) {
     const cached = JSON.parse(readFileSync(cachePath, "utf8"));
-    if (cached.length === latlons.length) return cached;
-    console.log(`${id}: cache is stale (${cached.length} != ${latlons.length}), refetching`);
+    if (Array.isArray(cached)) {
+      // Legacy unkeyed cache (bare array). Its data is only trustworthy if it
+      // still matches the current point count; stamp it with today's key.
+      if (cached.length === latlons.length) {
+        writeFileSync(cachePath, JSON.stringify({ key, values: cached }));
+        console.log(`${id}: migrated legacy cache to keyed format`);
+        return cached;
+      }
+    } else if (cached.key === key && cached.values.length === latlons.length) {
+      return cached.values;
+    }
+    console.log(`${id}: cache is stale, refetching`);
   }
   const out = [];
   for (let i = 0; i < latlons.length; i += 100) {
@@ -35,7 +67,7 @@ async function fetchElevations(id, latlons) {
     const locs = batch
       .map(([lat, lon]) => `${lat.toFixed(6)},${lon.toFixed(6)}`)
       .join("|");
-    const res = await fetch(`${ELEV_URL}?locations=${locs}`);
+    const res = await throttledFetch(`${ELEV_URL}?locations=${locs}`);
     if (!res.ok) throw new Error(`${id}: elevation API HTTP ${res.status}`);
     const data = await res.json();
     if (data.status !== "OK") throw new Error(`${id}: elevation API ${data.status}`);
@@ -44,9 +76,8 @@ async function fetchElevations(id, latlons) {
         throw new Error(`${id}: null elevation at ${r.location.lat},${r.location.lng}`);
       out.push(r.elevation);
     }
-    if (i + 100 < latlons.length) await new Promise((r) => setTimeout(r, 1100));
   }
-  writeFileSync(cachePath, JSON.stringify(out));
+  writeFileSync(cachePath, JSON.stringify({ key, values: out }));
   return out;
 }
 
