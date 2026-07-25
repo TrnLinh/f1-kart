@@ -580,7 +580,9 @@ git add scripts/generate-layouts.mjs src/track/layoutPoints.js scratch/elev-*.js
 git commit -m "feat: bake real DEM elevation into all circuit layouts"
 ```
 
----### Task 5: Four new circuits (data + metadata, drivable with default scenery)
+---
+
+### Task 5: Four new circuits (data + metadata, drivable with default scenery)
 
 **Files:**
 - Create (downloaded): `scratch/be-1925.geojson`, `scratch/sg-2008.geojson`, `scratch/bh-2002.geojson`, `scratch/br-1940.geojson`
