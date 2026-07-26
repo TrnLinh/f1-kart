@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { makeNoiseTexture } from "./textures.js";
 
 // Ground that follows the track: inverse-distance-weighted blend of nearby
 // centerline ground heights (track height minus bridge lift), eased to a
@@ -88,7 +89,17 @@ export function createTerrain(trackData, theme) {
   const cz = (minZ + maxZ) / 2;
   const segs = Math.min(SEG_CAP, Math.round(Math.max(w, h) / CELL));
 
-  const mat = new THREE.MeshLambertMaterial({ color: theme.grass });
+  // Mottled tint on the near field only; the far plane is past the fog and
+  // stays flat color (multiplied slightly darker to match the noise average).
+  const grassTex =
+    typeof document === "undefined"
+      ? null
+      : makeNoiseTexture({ seed: 11, size: 128, floor: 0.86, blotches: 26 });
+  const GRASS_TILE = 45; // meters per texture repeat
+  if (grassTex) grassTex.repeat.set(w / GRASS_TILE, h / GRASS_TILE);
+  const mat = new THREE.MeshLambertMaterial({ color: theme.grass, map: grassTex });
+  const farMat = new THREE.MeshLambertMaterial({ color: theme.grass });
+  farMat.color.multiplyScalar(0.93);
 
   const geo = new THREE.PlaneGeometry(w, h, segs, segs);
   geo.rotateX(-Math.PI / 2);
@@ -106,7 +117,7 @@ export function createTerrain(trackData, theme) {
   // single flat quad slightly below the inner plane's flat rim.
   const farGeo = new THREE.PlaneGeometry(w + 2 * FAR_MARGIN, h + 2 * FAR_MARGIN, 1, 1);
   farGeo.rotateX(-Math.PI / 2);
-  const far = new THREE.Mesh(farGeo, mat);
+  const far = new THREE.Mesh(farGeo, farMat);
   far.position.set(cx, -0.15, cz);
   far.receiveShadow = true;
 
