@@ -1,11 +1,12 @@
 # F1 Kart — Time Trial
 
 A browser time-trial racing game with a Mario Kart-style third-person camera
-and four real Formula 1 circuits, built with Three.js. All geometry is
-procedural low-poly — no downloaded assets. Track centerlines are traced from
-real circuit GPS data, so Monza's Parabolica, Monaco's hairpin, Silverstone's
-Maggotts–Becketts and Suzuka's figure-8 crossover (with a working bridge) are
-all really there.
+and eight real Formula 1 circuits, each with real elevation baked from public
+DEM data — Monaco really climbs to Casino Square and Spa really drops into Eau
+Rouge — built with Three.js. All geometry is procedural low-poly — no
+downloaded assets. Track centerlines are traced from real circuit GPS data, so
+Monza's Parabolica, Monaco's hairpin, Silverstone's Maggotts–Becketts and
+Suzuka's figure-8 crossover (with a working bridge) are all really there.
 
 ## Circuits
 
@@ -15,6 +16,10 @@ all really there.
 | 🇲🇨 Monaco | 2.3 km | Tight streets, armco right at the kerbs |
 | 🇬🇧 Silverstone | 3.5 km | Fast, flowing countryside sweeps |
 | 🇯🇵 Suzuka | 3.4 km | The figure-8 with over/under bridge |
+| 🇧🇪 Spa-Francorchamps | 3.8 km | Eau Rouge and forest sweeps — the classic |
+| 🇸🇬 Singapore | 2.8 km | Night street circuit under the lights |
+| 🇧🇭 Bahrain | 3.2 km | Desert stop-and-go, huge run-off |
+| 🇧🇷 Interlagos | 2.9 km | Compact anti-clockwise rollercoaster |
 
 ## Running
 
@@ -42,6 +47,7 @@ when the five red lights go out.
 - Three timed sectors with live split deltas, last/best lap on the HUD
 - Best lap per circuit saved in localStorage (shown on the menu cards)
 - Off-track grass slows you hard; walls are soft-clamped so you scrub, not stop
+- Real elevation on every circuit (baked from Open Topo Data DEM at each centerline point)
 - Live minimap with your position; per-circuit themed scenery (Monza parkland,
   Monaco riviera buildings, Silverstone grandstands, Suzuka's Ferris wheel)
 
@@ -55,7 +61,7 @@ npm run build     # production build
 Dev helpers (need Chrome installed):
 
 - `?track=<id>` boots straight into a circuit (`monza`, `monaco`,
-  `silverstone`, `suzuka`); add `&auto=1` for the centerline autopilot
+  `silverstone`, `suzuka`, `spa`, `singapore`, `bahrain`, `interlagos`); add `&auto=1` for the centerline autopilot
 - `node scripts/lap.mjs <track>` — autopilot a full lap headlessly and report
   the time
 - `node scripts/generate-layouts.mjs` — regenerate `src/track/layoutPoints.js`
