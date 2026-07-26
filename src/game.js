@@ -126,6 +126,11 @@ export class Game {
         <h2>PAUSED</h2>
         <button data-act="resume">Resume</button>
         <button data-act="restart">Restart</button>
+        <div class="pause-quality">
+          <span>GRAPHICS</span>
+          <button data-act="q-high">HIGH</button>
+          <button data-act="q-low">LOW</button>
+        </div>
         <button data-act="exit">Back to menu</button>
       </div>`;
     this.overlay.addEventListener("click", (e) => {
@@ -135,9 +140,21 @@ export class Game {
         this.overlay.classList.remove("show");
         this.#startSession();
       }
+      if (act === "q-high" || act === "q-low") {
+        const q = act === "q-high" ? "high" : "low";
+        this.onQualityChange?.(q);
+        this.#markQuality(this.pipeline.quality); // reflect actual tier (composer may fall back)
+      }
       if (act === "exit") this.onExit?.();
     });
     this.uiRoot.appendChild(this.overlay);
+    this.#markQuality(this.pipeline.quality);
+  }
+
+  #markQuality(q) {
+    for (const b of this.overlay.querySelectorAll(".pause-quality button")) {
+      b.classList.toggle("active", b.dataset.act === `q-${q}`);
+    }
   }
 
   resize() {

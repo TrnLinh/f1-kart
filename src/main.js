@@ -36,7 +36,10 @@ function showMenu() {
   game = null;
   renderer.clear();
   renderer.domElement.style.display = "none";
-  menu = createMenu(ui, (layout) => startGame(layout));
+  menu = createMenu(ui, (layout) => startGame(layout), {
+    quality: pipeline.quality,
+    onQualityChange: setQuality,
+  });
 }
 
 function startGame(layout) {

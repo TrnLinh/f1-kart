@@ -77,7 +77,12 @@ export class Hud {
 
   setSpeed(kmh, gearLabel) {
     this.kmh.textContent = String(Math.round(Math.abs(kmh)));
-    this.gear.textContent = gearLabel;
+    if (gearLabel !== this.gear.textContent) {
+      this.gear.textContent = gearLabel;
+      this.gear.classList.remove("shift");
+      void this.gear.offsetWidth; // restart the animation
+      this.gear.classList.add("shift");
+    }
   }
 
   setTimes({ current, last, best }) {

@@ -47,7 +47,11 @@ function drawMiniLayout(canvas, points, accent) {
   ctx.fill();
 }
 
-export function createMenu(root, onSelect) {
+export function createMenu(
+  root,
+  onSelect,
+  { quality = "high", onQualityChange } = {}
+) {
   const el = document.createElement("div");
   el.className = "menu";
   el.innerHTML = `
@@ -63,7 +67,14 @@ export function createMenu(root, onSelect) {
         <div class="car-viewer-label">SHOWCAR</div>
       </aside>
     </div>
-    <p class="menu-hint">↑ accelerate&nbsp;&nbsp;↓ brake&nbsp;&nbsp;← → steer&nbsp;&nbsp;R reset&nbsp;&nbsp;Esc pause</p>
+    <div class="menu-footer">
+      <div class="menu-quality">
+        <span>GRAPHICS</span>
+        <button data-q="high">HIGH</button>
+        <button data-q="low">LOW</button>
+      </div>
+      <p class="menu-hint">↑ accelerate&nbsp;&nbsp;↓ brake&nbsp;&nbsp;← → steer&nbsp;&nbsp;R reset&nbsp;&nbsp;Esc pause</p>
+    </div>
   `;
   const grid = el.querySelector(".menu-grid");
 
@@ -86,7 +97,19 @@ export function createMenu(root, onSelect) {
     card.addEventListener("mouseenter", () =>
       viewer.setLivery({ body: track.theme.accent })
     );
+    card.style.setProperty("--i", grid.children.length);
     grid.appendChild(card);
+  }
+
+  const qButtons = [...el.querySelectorAll(".menu-quality button")];
+  const markQuality = (q) =>
+    qButtons.forEach((b) => b.classList.toggle("active", b.dataset.q === q));
+  markQuality(quality);
+  for (const b of qButtons) {
+    b.addEventListener("click", () => {
+      markQuality(b.dataset.q);
+      onQualityChange?.(b.dataset.q);
+    });
   }
 
   const viewer = createCarViewer(el.querySelector(".car-viewer"));

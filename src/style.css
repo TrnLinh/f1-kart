@@ -62,7 +62,10 @@ body {
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: rgba(22, 24, 31, 0.82);
+  background: rgba(14, 16, 24, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   padding: 8px 16px;
   border-radius: 10px;
   border-left: 5px solid var(--red);
@@ -82,7 +85,10 @@ body {
   position: absolute;
   left: 24px;
   bottom: 20px;
-  background: rgba(22, 24, 31, 0.82);
+  background: rgba(14, 16, 24, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 14px;
   padding: 10px 18px 12px;
   text-align: right;
@@ -122,7 +128,10 @@ body {
   position: absolute;
   right: 24px;
   bottom: 20px;
-  background: rgba(22, 24, 31, 0.82);
+  background: rgba(14, 16, 24, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 14px;
   padding: 12px 18px;
   min-width: 210px;
@@ -159,7 +168,10 @@ body {
   font-weight: 700;
   padding: 8px 14px;
   border-radius: 10px;
-  background: rgba(22, 24, 31, 0.85);
+  background: rgba(14, 16, 24, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   opacity: 0;
   transform: translateY(6px);
   transition: all 0.25s ease;
@@ -189,7 +201,10 @@ body {
   letter-spacing: 0.08em;
   padding: 12px 30px;
   border-radius: 14px;
-  background: rgba(22, 24, 31, 0.88);
+  background: rgba(14, 16, 24, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-bottom: 4px solid var(--green);
   opacity: 0;
   transition: opacity 0.25s ease;
@@ -211,7 +226,10 @@ body {
   top: 24vh;
   left: 50%;
   translate: -50% 0;
-  display: none;
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
   gap: 14px;
   background: #101216;
   padding: 16px 20px;
@@ -219,7 +237,7 @@ body {
 }
 
 .hud-lights.show {
-  display: flex;
+  opacity: 1;
 }
 
 .light {
@@ -228,6 +246,7 @@ body {
   border-radius: 50%;
   background: #2a2228;
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7);
+  transition: background 0.12s ease, box-shadow 0.12s ease;
 }
 
 .light.on {
@@ -446,4 +465,99 @@ body {
 
 .pause-panel button:hover {
   background: #3a4050;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.track-card {
+  animation: card-in 0.4s ease backwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.track-card:hover {
+  border-top-color: var(--card-accent, var(--red));
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.45),
+    0 0 24px -6px var(--card-accent, var(--red));
+}
+
+@keyframes banner-pop {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+
+.hud-banner.show {
+  animation: banner-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes gear-pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+.hud-gear.shift {
+  display: inline-block;
+  animation: gear-pop 0.28s ease;
+}
+
+/* ---------- Quality toggle ---------- */
+
+.menu-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-quality,
+.pause-quality {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+}
+
+.menu-quality span,
+.pause-quality span {
+  opacity: 0.55;
+}
+
+.menu-quality button,
+.pause-quality button {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.menu-quality button.active,
+.pause-quality button.active {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+/* Best-lap time as a gold pill badge on the track cards */
+.track-card-best.has {
+  background: rgba(255, 202, 40, 0.14);
+  border: 1px solid rgba(255, 202, 40, 0.35);
+  border-radius: 999px;
+  padding: 1px 9px;
 }
