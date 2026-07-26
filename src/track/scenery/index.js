@@ -8,8 +8,9 @@ import { riviera } from "./riviera.js";
 import { funfair } from "./funfair.js";
 import { ardennes } from "./ardennes.js";
 import { desert } from "./desert.js";
+import { nightcity } from "./nightcity.js";
 
-const THEMES = { parkland, countryside, riviera, funfair, ardennes, desert };
+const THEMES = { parkland, countryside, riviera, funfair, ardennes, desert, nightcity };
 
 export function addScenery(layout, trackData, terrain) {
   const ctx = createSceneryContext(layout, trackData, terrain);

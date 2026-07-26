@@ -33,8 +33,18 @@ export class Game {
     this.scenery = addScenery(layout, this.track, this.terrain);
     this.scene.add(this.scenery.group);
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 0.9));
-    this.sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
+    const light = {
+      hemiSky: 0xffffff,
+      hemiGround: 0x667755,
+      hemiIntensity: 0.9,
+      sunColor: 0xfff4e0,
+      sunIntensity: 1.6,
+      ...(layout.theme.light ?? {}),
+    };
+    this.scene.add(
+      new THREE.HemisphereLight(light.hemiSky, light.hemiGround, light.hemiIntensity)
+    );
+    this.sun = new THREE.DirectionalLight(light.sunColor, light.sunIntensity);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, {
