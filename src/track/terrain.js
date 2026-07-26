@@ -9,8 +9,15 @@ const FADE_START = 140;
 const FADE_END = 240;
 const CLAMP_FULL = 7; // corridor clamp at full strength this close to a sample…
 const CLAMP_NONE = 13; // …fading smoothly to zero by here
-const CELL = 14; // target grid cell size in meters
-const MARGIN = 1000; // heightfield extends this far beyond the track bbox
+// The heightfield only varies within FADE_END of the track (it is exactly 0
+// beyond), so the vertex budget goes to a fine inner plane that just covers
+// that band; a single flat quad below it carries the ground to the horizon.
+// The inner cell must stay smaller than the 7-13 m clamp corridor, or mesh
+// triangles straddle it and interpolate hillside heights across the asphalt.
+const CELL = 7; // target inner grid cell size in meters
+const MARGIN = 280; // inner plane extends this far beyond the track bbox
+const SEG_CAP = 280; // inner vertex-count ceiling (cells stay <=~7 m everywhere)
+const FAR_MARGIN = 2600; // flat far plane reaches past the fog (full at 900 m)
 
 // 1 → 0 smoothstep fade of the corridor clamp between CLAMP_FULL and
 // CLAMP_NONE. Used both per sample (so the corridor window opens/closes
@@ -79,7 +86,9 @@ export function createTerrain(trackData, theme) {
   const h = maxZ - minZ;
   const cx = (minX + maxX) / 2;
   const cz = (minZ + maxZ) / 2;
-  const segs = Math.min(200, Math.round(Math.max(w, h) / CELL));
+  const segs = Math.min(SEG_CAP, Math.round(Math.max(w, h) / CELL));
+
+  const mat = new THREE.MeshLambertMaterial({ color: theme.grass });
 
   const geo = new THREE.PlaneGeometry(w, h, segs, segs);
   geo.rotateX(-Math.PI / 2);
@@ -89,11 +98,19 @@ export function createTerrain(trackData, theme) {
     pos.setY(i, heightAt(pos.getX(i) + cx, pos.getZ(i) + cz) - 0.08);
   geo.computeVertexNormals();
 
-  const mesh = new THREE.Mesh(
-    geo,
-    new THREE.MeshLambertMaterial({ color: theme.grass })
-  );
-  mesh.position.set(cx, 0, cz);
-  mesh.receiveShadow = true;
+  const inner = new THREE.Mesh(geo, mat);
+  inner.position.set(cx, 0, cz);
+  inner.receiveShadow = true;
+
+  // Beyond the fade band the terrain is identically 0, so the far field is a
+  // single flat quad slightly below the inner plane's flat rim.
+  const farGeo = new THREE.PlaneGeometry(w + 2 * FAR_MARGIN, h + 2 * FAR_MARGIN, 1, 1);
+  farGeo.rotateX(-Math.PI / 2);
+  const far = new THREE.Mesh(farGeo, mat);
+  far.position.set(cx, -0.15, cz);
+  far.receiveShadow = true;
+
+  const mesh = new THREE.Group();
+  mesh.add(inner, far);
   return { mesh, heightAt };
 }

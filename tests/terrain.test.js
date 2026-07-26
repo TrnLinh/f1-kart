@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { makeGroundHeight } from "../src/track/terrain.js";
+import { createTerrain, makeGroundHeight } from "../src/track/terrain.js";
 
 // A straight 180 m line of samples along +x at ground height 8.
 function lineSamples({ y = 8, lift = 0, count = 60, spacing = 3, z = 0 } = {}) {
@@ -40,6 +40,65 @@ describe("makeGroundHeight", () => {
   it("ignores bridge lift — ground follows terrain, not the deck", () => {
     const h = makeGroundHeight(lineSamples({ y: 0, lift: 6 }));
     expect(h(90, 0)).toBeCloseTo(0, 5);
+  });
+
+  describe("terrain mesh resolves hills (no grass above the road)", () => {
+    // A hilly straight: 6 m sine swells over ~150 m wavelength — the shape
+    // that made the coarse single-plane grid poke through the asphalt on Spa.
+    const hilly = Array.from({ length: 60 }, (_, i) => ({
+      pos: { x: i * 3, y: 8 + 6 * Math.sin(i / 8), z: 0 },
+      lift: 0,
+    }));
+
+    // Bilinear-sample a heightfield plane's vertex grid at world (x, z).
+    function meshHeightSampler(plane) {
+      const p = plane.geometry.parameters;
+      const segs = p.widthSegments;
+      const pos = plane.geometry.attributes.position;
+      const grid = (r, c) => pos.getY(r * (segs + 1) + c);
+      return (x, z) => {
+        const lx = x - plane.position.x + p.width / 2;
+        const lz = z - plane.position.z + p.height / 2;
+        const gc = (lx / p.width) * segs;
+        const gr = (lz / p.height) * p.heightSegments;
+        const c0 = Math.floor(gc);
+        const r0 = Math.floor(gr);
+        const fc = gc - c0;
+        const fr = gr - r0;
+        return (
+          grid(r0, c0) * (1 - fc) * (1 - fr) +
+          grid(r0, c0 + 1) * fc * (1 - fr) +
+          grid(r0 + 1, c0) * (1 - fc) * fr +
+          grid(r0 + 1, c0 + 1) * fc * fr
+        );
+      };
+    }
+
+    it("keeps the rendered ground at or below the road surface on hills", () => {
+      const { mesh } = createTerrain({ samples: hilly }, { grass: 0x4c9e4a });
+      const inner = mesh.children.find(
+        (m) => m.geometry?.parameters?.widthSegments > 1
+      );
+      const at = meshHeightSampler(inner);
+      // Interior samples only: the open-ended fixture has one-sided IDW at
+      // its ends, an artifact real (closed-loop) tracks don't have. The old
+      // coarse grid overshot by ~0.2 m here; 0.05 m is visually invisible
+      // (the ground already sits 0.08 m below the road).
+      for (const s of hilly.slice(8, 52)) {
+        const diff = at(s.pos.x, s.pos.z) - s.pos.y;
+        expect(diff).toBeLessThan(0.05);
+      }
+    });
+
+    it("covers the horizon with a flat far plane below the heightfield", () => {
+      const { mesh } = createTerrain({ samples: hilly }, { grass: 0x4c9e4a });
+      const far = mesh.children.find(
+        (m) => m.geometry?.parameters?.widthSegments === 1
+      );
+      expect(far).toBeDefined();
+      expect(far.geometry.parameters.width).toBeGreaterThan(4000);
+      expect(far.position.y).toBeLessThan(-0.08);
+    });
   });
 
   describe("parallel roads at different heights (corridor clamp)", () => {
