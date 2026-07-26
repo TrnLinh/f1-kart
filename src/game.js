@@ -67,7 +67,7 @@ export class Game {
     });
     this.scene.add(this.sun, this.sun.target);
 
-    this.car = createCarMesh();
+    this.car = createCarMesh({ body: this.layout.theme.accent });
     this.scene.add(this.car.group);
 
     this.physics = new CarPhysics();

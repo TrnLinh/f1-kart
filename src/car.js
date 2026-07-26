@@ -1,13 +1,17 @@
 import * as THREE from "three";
 
-// Low-poly F1 car built from primitives. The group's +z is the car's forward.
-export function createCarMesh({ body = 0xe5322e, accent = 0xf7f4ec } = {}) {
+// Stylized modern F1 car built from primitives. The group's +z is forward.
+// Contract used by game.js and carViewer.js: { group, wheels, frontPivots },
+// front axle z=1.45, rear axle z=-1.75, wheel center y=0.46.
+export function createCarMesh({ body = 0xe5322e, accent = 0xf7f4ec, number = 1 } = {}) {
   const group = new THREE.Group();
   const bodyMat = new THREE.MeshLambertMaterial({ color: body });
   const accentMat = new THREE.MeshLambertMaterial({ color: accent });
   const darkMat = new THREE.MeshLambertMaterial({ color: 0x1b1d22 });
-  const tireMat = new THREE.MeshLambertMaterial({ color: 0x181a1e });
-  const hubMat = new THREE.MeshLambertMaterial({ color: 0xd8d8d2 });
+  const carbonMat = new THREE.MeshLambertMaterial({ color: 0x2a2d34 });
+  const tireMat = new THREE.MeshLambertMaterial({ color: 0x141619 });
+  const rimMat = new THREE.MeshLambertMaterial({ color: 0x3a3e46 });
+  const ringMat = new THREE.MeshLambertMaterial({ color: 0xd8352a });
 
   const add = (mesh, x, y, z) => {
     mesh.position.set(x, y, z);
@@ -15,71 +19,123 @@ export function createCarMesh({ body = 0xe5322e, accent = 0xf7f4ec } = {}) {
     group.add(mesh);
     return mesh;
   };
+  const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
 
-  // Floor plank + main tub
-  add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 4.6), darkMat), 0, 0.32, -0.1);
-  add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 2.6), bodyMat), 0, 0.62, -0.3);
+  // Floor plank + kicked-up diffuser
+  add(box(1.7, 0.1, 4.7, carbonMat), 0, 0.3, -0.15);
+  const diffuser = add(box(1.5, 0.28, 0.7, carbonMat), 0, 0.44, -2.4);
+  diffuser.rotation.x = 0.35;
 
-  // Nose cone: tapered toward the front
-  const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.5, 1.9, 4), bodyMat);
-  nose.rotation.x = Math.PI / 2;
-  nose.rotation.y = Math.PI / 4;
-  add(nose, 0, 0.6, 1.85);
+  // Monocoque: wide low rear half, narrow spine toward the cockpit
+  add(box(1.05, 0.42, 2.4, bodyMat), 0, 0.56, -0.55);
+  add(box(0.66, 0.34, 1.6, bodyMat), 0, 0.62, 1.0);
 
-  // Front wing
-  add(new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.7), accentMat), 0, 0.28, 2.6);
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.7), bodyMat), -1.0, 0.42, 2.6);
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.7), bodyMat), 1.0, 0.42, 2.6);
+  // Raked nose: squashed cone drooping toward the front wing
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.28, 2.1, 10), bodyMat);
+  nose.scale.set(1.3, 1, 0.75); // elliptical cross-section: wide, flat
+  nose.rotation.x = Math.PI / 2 + 0.06;
+  add(nose, 0, 0.52, 1.95);
 
-  // Sidepods
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 1.7), bodyMat), -0.75, 0.55, -0.5);
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 1.7), bodyMat), 0.75, 0.55, -0.5);
+  // Front wing: three swept elements + endplates
+  for (let e = 0; e < 3; e++) {
+    const el = box(2.0 - e * 0.12, 0.045, 0.5 - e * 0.1, e === 0 ? accentMat : carbonMat);
+    el.rotation.x = -0.18 - e * 0.12;
+    add(el, 0, 0.2 + e * 0.09, 2.72 - e * 0.1);
+  }
+  for (const side of [-1, 1]) add(box(0.05, 0.3, 0.62, accentMat), side * 1.0, 0.34, 2.62);
 
-  // Cockpit, halo, helmet, airbox
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 1.1), darkMat), 0, 0.85, 0.35);
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), accentMat);
-  add(helmet, 0, 1.08, 0.3);
-  const halo = new THREE.Mesh(
-    new THREE.TorusGeometry(0.42, 0.05, 8, 14, Math.PI),
-    darkMat
-  );
+  // Suspension wishbones: two thin arms per wheel
+  for (const [sx, z] of [[-1, 1.45], [1, 1.45], [-1, -1.75], [1, -1.75]]) {
+    for (const arm of [{ y: 0.36, dz: 0.1 }, { y: 0.58, dz: -0.06 }]) {
+      const a = box(0.75, 0.035, 0.14, carbonMat);
+      a.rotation.y = sx * (z > 0 ? 0.18 : -0.18);
+      add(a, sx * 0.55, arm.y, z + arm.dz);
+    }
+  }
+
+  // Sidepods with undercut shadow line + dark inlets
+  for (const side of [-1, 1]) {
+    add(box(0.55, 0.4, 1.8, bodyMat), side * 0.78, 0.66, -0.45);
+    add(box(0.56, 0.26, 0.18, darkMat), side * 0.78, 0.72, 0.48);
+    add(box(0.4, 0.16, 1.2, carbonMat), side * 0.72, 0.4, -0.5);
+  }
+
+  // Cockpit, headrest, helmet + visor, halo with center pylon
+  add(box(0.62, 0.3, 1.0, darkMat), 0, 0.86, 0.35);
+  add(box(0.5, 0.16, 0.32, accentMat), 0, 0.9, -0.18);
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), accentMat), 0, 1.06, 0.28);
+  add(box(0.26, 0.09, 0.05, darkMat), 0, 1.08, 0.5);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.045, 8, 18, Math.PI), carbonMat);
   halo.rotation.z = Math.PI;
   halo.rotation.y = Math.PI / 2;
-  hHelper(halo);
-  function hHelper(h) {
-    h.position.set(0, 1.18, 0.35);
-    h.castShadow = true;
-    group.add(h);
+  add(halo, 0, 1.16, 0.35);
+  const haloPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.34, 6), carbonMat);
+  haloPost.rotation.x = 0.25;
+  add(haloPost, 0, 1.0, 0.72);
+
+  // Airbox, engine cover, shark fin, mirrors
+  add(box(0.42, 0.4, 0.8, bodyMat), 0, 1.02, -0.55);
+  const cover = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.36, 1.7, 10), bodyMat);
+  cover.scale.set(1.15, 1, 0.85);
+  cover.rotation.x = -Math.PI / 2;
+  add(cover, 0, 0.78, -1.55);
+  add(box(0.045, 0.34, 1.1, accentMat), 0, 1.08, -1.7);
+  for (const side of [-1, 1]) add(box(0.16, 0.09, 0.05, accentMat), side * 0.52, 0.95, 0.82);
+
+  // Rear wing: main plane, steep flap, beam wing, endplates, pylon
+  const wingMain = box(1.6, 0.05, 0.42, accentMat);
+  wingMain.rotation.x = -0.12;
+  add(wingMain, 0, 1.08, -2.3);
+  const flap = box(1.6, 0.04, 0.3, carbonMat);
+  flap.rotation.x = -0.45;
+  add(flap, 0, 1.2, -2.42);
+  add(box(1.4, 0.05, 0.3, carbonMat), 0, 0.72, -2.42);
+  for (const side of [-1, 1]) add(box(0.05, 0.56, 0.66, bodyMat), side * 0.8, 1.0, -2.35);
+  add(box(0.09, 0.4, 0.35, carbonMat), 0, 0.82, -2.15);
+
+  // Race number decal on the nose (canvas — guarded so node tests pass)
+  if (typeof document !== "undefined") {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#ffffff";
+    g.font = "900 52px 'Titillium Web', system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(String(number), 32, 36);
+    const tex = new THREE.CanvasTexture(canvas);
+    const decal = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.34, 0.34),
+      new THREE.MeshLambertMaterial({ map: tex, transparent: true })
+    );
+    decal.rotation.x = -Math.PI / 2 + 0.06;
+    decal.position.set(0, 0.68, 1.55);
+    group.add(decal);
   }
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.9), bodyMat), 0, 1.05, -0.65);
 
-  // Engine cover tapering to the rear
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.42, 1.6, 4), bodyMat);
-  tail.rotation.x = -Math.PI / 2;
-  tail.rotation.y = Math.PI / 4;
-  add(tail, 0, 0.78, -1.6);
-
-  // Rear wing on pylons
-  add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.55), accentMat), 0, 1.15, -2.15);
-  add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.3, 0.1), bodyMat), 0, 0.95, -2.3);
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.4), darkMat), 0, 0.85, -2.1);
-  // Rear wing endplates
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.6), accentMat), -0.85, 1.0, -2.15);
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.6), accentMat), 0.85, 1.0, -2.15);
-
-  // Wheels: front pair on steering pivots
+  // Wheels: tire + rim + soft-compound sidewall rings + hex nut.
+  // Front pair on steering pivot groups, same transforms as before.
   const wheels = [];
   const frontPivots = [];
-  const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.42, 14);
-  const hubGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.44, 8);
+  const tireGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.4, 18);
+  const rimGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.41, 12);
+  const ringGeo = new THREE.TorusGeometry(0.38, 0.035, 6, 24);
   const makeWheel = () => {
     const w = new THREE.Group();
-    const tire = new THREE.Mesh(wheelGeo, tireMat);
+    const tire = new THREE.Mesh(tireGeo, tireMat);
     tire.rotation.z = Math.PI / 2;
     tire.castShadow = true;
-    const hub = new THREE.Mesh(hubGeo, hubMat);
-    hub.rotation.z = Math.PI / 2;
-    w.add(tire, hub);
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.z = Math.PI / 2;
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.45, 6), accentMat);
+    nut.rotation.z = Math.PI / 2;
+    w.add(tire, rim, nut);
+    for (const side of [-1, 1]) {
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.x = side * 0.2;
+      w.add(ring);
+    }
     wheels.push(w);
     return w;
   };
