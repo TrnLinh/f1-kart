@@ -31,7 +31,7 @@ function windowsMaterial(rand) {
 
 export function nightcity(ctx) {
   scatterBuildings(ctx, {
-    count: 320,
+    count: 420,
     material: windowsMaterial(ctx.rand),
     hMin: 18,
     hMax: 60,

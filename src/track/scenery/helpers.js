@@ -76,7 +76,7 @@ export function addClouds(ctx, { count = 14, opacity = 0.92 } = {}) {
 }
 
 export function scatterTrees(ctx, count, minDist, maxDist, palette) {
-  const { group, samples, n, rand, isClear } = ctx;
+  const { group, samples, n, rand, isClear, groundAt } = ctx;
   const trunkGeo = new THREE.CylinderGeometry(0.5, 0.7, 3.4, 5);
   trunkGeo.translate(0, 1.7, 0);
   const canopyGeo = new THREE.ConeGeometry(3.4, 7.5, 6);
@@ -106,7 +106,7 @@ export function scatterTrees(ctx, count, minDist, maxDist, palette) {
     if (!isClear(x, z, 4)) continue;
     const sc = 0.75 + rand() * 0.8;
     m.makeScale(sc, sc * (0.85 + rand() * 0.35), sc);
-    m.setPosition(x, ctx.groundAt(x, z), z);
+    m.setPosition(x, groundAt(x, z), z);
     trunks.setMatrixAt(placed, m);
     canopies.setMatrixAt(placed, m);
     color.set(palette[Math.floor(rand() * palette.length)]);
@@ -119,7 +119,7 @@ export function scatterTrees(ctx, count, minDist, maxDist, palette) {
 }
 
 export function grandstand(ctx, sampleIndex, side) {
-  const { group, samples, layout, isClear } = ctx;
+  const { group, samples, layout, isClear, groundAt } = ctx;
   const s = samples[sampleIndex];
   const off = s.bound + 10;
   const x = s.pos.x + s.normal.x * off * side;
@@ -128,24 +128,54 @@ export function grandstand(ctx, sampleIndex, side) {
   for (const d of [-15, 0, 15]) {
     if (!isClear(x + s.tangent.x * d, z + s.tangent.z * d, 8)) return;
   }
+  const { rand } = ctx;
   const stand = new THREE.Group();
-  const seats = new THREE.Mesh(
-    new THREE.BoxGeometry(34, 5.5, 9),
-    new THREE.MeshLambertMaterial({ color: 0x39404e })
+  const stepMat = new THREE.MeshLambertMaterial({ color: 0x39404e });
+  // Four rising tiers instead of one slab
+  for (let row = 0; row < 4; row++) {
+    const h = 1.4 + row * 1.4;
+    const step = new THREE.Mesh(new THREE.BoxGeometry(34, h, 2.2), stepMat);
+    step.position.set(0, h / 2, 3.3 - row * 2.2);
+    step.castShadow = true;
+    stand.add(step);
+  }
+  // Instanced spectators on the tiers — randomized colors and heights
+  const CROWD_COLORS = [0xe5322e, 0xf7f4ec, 0x2456c4, 0xffca28, 0x37d67a, 0xe77fb3, 0x9b59b6, 0x16181f];
+  const specGeo = new THREE.BoxGeometry(0.45, 0.75, 0.4);
+  specGeo.translate(0, 0.375, 0);
+  const crowd = new THREE.InstancedMesh(
+    specGeo,
+    new THREE.MeshLambertMaterial({ color: 0xffffff }),
+    4 * 30
   );
-  seats.position.y = 2.75;
-  seats.castShadow = true;
-  const crowd = new THREE.Mesh(
-    new THREE.BoxGeometry(34, 1.6, 9),
-    new THREE.MeshLambertMaterial({ color: 0xc9b8a0 })
-  );
-  crowd.position.y = 6.3;
+  const m = new THREE.Matrix4();
+  const c = new THREE.Color();
+  let k = 0;
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 30; col++) {
+      if (rand() < 0.15) continue; // empty seats
+      m.makeScale(1, 0.75 + rand() * 0.5, 1);
+      m.setPosition(
+        -15.5 + col * 1.07 + (rand() - 0.5) * 0.3,
+        1.4 + row * 1.4,
+        3.3 - row * 2.2 + (rand() - 0.5) * 0.4
+      );
+      crowd.setMatrixAt(k, m);
+      c.set(CROWD_COLORS[Math.floor(rand() * CROWD_COLORS.length)]);
+      crowd.setColorAt(k, c);
+      k++;
+    }
+  }
+  crowd.count = k;
+  stand.add(crowd);
+  // Roof on poles, accent colored (unchanged from before)
   const roof = new THREE.Mesh(
     new THREE.BoxGeometry(36, 0.7, 11),
     new THREE.MeshLambertMaterial({ color: layout.theme.accent })
   );
   roof.position.y = 10;
   roof.castShadow = true;
+  stand.add(roof);
   for (const px of [-15, 15]) {
     const pole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.3, 0.3, 10, 6),
@@ -154,8 +184,7 @@ export function grandstand(ctx, sampleIndex, side) {
     pole.position.set(px, 5, 3.5);
     stand.add(pole);
   }
-  stand.add(seats, crowd, roof);
-  stand.position.set(x, ctx.groundAt(x, z), z);
+  stand.position.set(x, groundAt(x, z), z);
   // long axis parallel to the track
   stand.rotation.y = Math.atan2(s.tangent.x, s.tangent.z) + Math.PI / 2;
   group.add(stand);
@@ -163,7 +192,7 @@ export function grandstand(ctx, sampleIndex, side) {
 
 export function scatterBuildings(
   ctx,
-  { count, palette = null, material = null, hMin = 8, hMax = 30, wMin = 9, wMax = 21, offExtra = 6, offSpread = 48 }
+  { count, palette = null, material = null, hMin = 8, hMax = 30, wMin = 9, wMax = 21, offExtra = 6, offSpread = 48 } = {}
 ) {
   const { group, samples, n, rand, isClear, groundAt } = ctx;
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -212,7 +241,7 @@ export function ferrisWheel(
   ctx,
   { rimColor = 0xe5534b, gondolaColor = 0xffca28, searchFrac = 0.15 } = {}
 ) {
-  const { group, updaters, samples, n, rand, isClear } = ctx;
+  const { group, updaters, samples, n, rand, isClear, groundAt } = ctx;
   // Find a clear spot for the wheel near the start
   let spot = null;
   for (let attempt = 0; attempt < 200 && !spot; attempt++) {
@@ -250,7 +279,7 @@ export function ferrisWheel(
   }
   const hub = new THREE.Group();
   hub.add(wheel);
-  hub.position.set(spot.x, R + 6 + ctx.groundAt(spot.x, spot.z), spot.z);
+  hub.position.set(spot.x, R + 6 + groundAt(spot.x, spot.z), spot.z);
   // A-frame legs
   const legMat = new THREE.MeshLambertMaterial({ color: 0x9aa2ad });
   for (const side of [-1, 1]) {

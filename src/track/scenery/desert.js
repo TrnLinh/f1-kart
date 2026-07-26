@@ -5,14 +5,14 @@ import { addClouds, scatterPalms, grandstand } from "./helpers.js";
 
 export function desert(ctx) {
   addClouds(ctx, { count: 6, opacity: 0.5 });
-  scatterPalms(ctx, 130, 10, 90);
+  scatterPalms(ctx, 180, 10, 90);
   grandstand(ctx, 4, -1);
   grandstand(ctx, Math.floor(ctx.n * 0.5), 1);
 
   // Dune mounds: big flattened spheres in the middle distance
   const duneMat = new THREE.MeshLambertMaterial({ color: 0xcdb376 });
   let placedDunes = 0;
-  for (let attempt = 0; attempt < 400 && placedDunes < 12; attempt++) {
+  for (let attempt = 0; attempt < 520 && placedDunes < 16; attempt++) {
     const s = ctx.samples[Math.floor(ctx.rand() * ctx.n)];
     const side = ctx.rand() < 0.5 ? -1 : 1;
     const off = s.bound + 120 + ctx.rand() * 260;
