@@ -8,6 +8,7 @@ import { LapTimer, loadBest, saveBest } from "./timing.js";
 import { Hud } from "./hud.js";
 import { addScenery } from "./track/scenery/index.js";
 import { createTerrain } from "./track/terrain.js";
+import { createSkyDome, deriveSkyColors } from "./render/sky.js";
 
 const KERB_REACH = 1.4;
 
@@ -28,8 +29,10 @@ export class Game {
     this.uiRoot = uiRoot;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(layout.theme.sky);
-    this.scene.fog = new THREE.Fog(layout.theme.fog, 250, 900);
+    this.scene.background = deriveSkyColors(layout.theme).horizon;
+    this.scene.fog = new THREE.FogExp2(layout.theme.fog, layout.theme.fogDensity ?? 0.0012);
+    this.sky = createSkyDome(layout.theme);
+    this.scene.add(this.sky);
 
     this.track = buildTrack(layout);
     this.scene.add(this.track.group);
@@ -43,9 +46,9 @@ export class Game {
     const light = {
       hemiSky: 0xffffff,
       hemiGround: 0x667755,
-      hemiIntensity: 0.9,
+      hemiIntensity: 1.15,
       sunColor: 0xfff4e0,
-      sunIntensity: 1.6,
+      sunIntensity: 2.1,
       ...(layout.theme.light ?? {}),
     };
     this.scene.add(
@@ -151,6 +154,8 @@ export class Game {
   }
 
   update(dt) {
+    this.sky.position.copy(this.camera.position);
+
     if (this.state === "paused") {
       this.pipeline.render(this.scene, this.camera);
       return;

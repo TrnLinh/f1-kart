@@ -101,6 +101,9 @@ export const TRACKS = [
     theme: {
       name: "nightcity",
       sky: 0x0a1122,
+      skyTop: 0x05070e,
+      skyHorizon: 0x1b2540,
+      fogDensity: 0.0018,
       grass: 0x23262e, // night streets, not grass
       wall: 0xbfc6cf,
       accent: 0xe33f8f,
@@ -108,9 +111,9 @@ export const TRACKS = [
       light: {
         hemiSky: 0x8fa3cc,
         hemiGround: 0x11141c,
-        hemiIntensity: 0.42,
+        hemiIntensity: 0.55,
         sunColor: 0xbcd0ff,
-        sunIntensity: 0.75,
+        sunIntensity: 0.95,
       },
     },
     points: POINTS.singapore,
