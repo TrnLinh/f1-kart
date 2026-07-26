@@ -14,7 +14,9 @@ export function medianFilter3(values) {
   });
 }
 
-// Centered circular moving average; window is an odd point count.
+// Centered circular moving average; window is an odd point count. The
+// half-window (floor(window / 2)) must be smaller than the array length —
+// larger windows would wrap negative indices.
 export function smoothCircular(values, window) {
   const n = values.length;
   const half = Math.floor(window / 2);

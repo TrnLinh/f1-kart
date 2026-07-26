@@ -52,8 +52,9 @@ export function buildTrack(layout) {
 
   // Per-sample bridge lift (meters), interpolated from the layout's
   // control-point lift mask. Zero everywhere on tracks without a crossover.
-  // Both the control points and the spaced samples are uniform in arc length,
-  // so sample i maps to control-point position (i / n) * P.
+  // Control points are near-uniform in arc length (25 m resample) and the
+  // spaced samples are uniform along the curve, so sample i maps approximately
+  // to control-point position (i / n) * P — close enough for a 110 m lift ramp.
   const ctrlLift = layout.lift;
   const P = pts.length;
   for (let i = 0; i < n; i++) {

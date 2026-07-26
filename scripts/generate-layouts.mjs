@@ -52,15 +52,10 @@ async function fetchElevations(id, latlons) {
   const key = latlonsKey(latlons);
   if (existsSync(cachePath)) {
     const cached = JSON.parse(readFileSync(cachePath, "utf8"));
-    if (Array.isArray(cached)) {
-      // Legacy unkeyed cache (bare array). Its data is only trustworthy if it
-      // still matches the current point count; stamp it with today's key.
-      if (cached.length === latlons.length) {
-        writeFileSync(cachePath, JSON.stringify({ key, values: cached }));
-        console.log(`${id}: migrated legacy cache to keyed format`);
-        return cached;
-      }
-    } else if (cached.key === key && cached.values.length === latlons.length) {
+    // Only a keyed { key, values } entry whose key matches the current request
+    // fingerprint is trusted; anything else (stale key, legacy bare array) is
+    // refetched, and the refetch overwrites the file.
+    if (cached?.key === key && cached.values?.length === latlons.length) {
       return cached.values;
     }
     console.log(`${id}: cache is stale, refetching`);
@@ -75,6 +70,10 @@ async function fetchElevations(id, latlons) {
     if (!res.ok) throw new Error(`${id}: elevation API HTTP ${res.status}`);
     const data = await res.json();
     if (data.status !== "OK") throw new Error(`${id}: elevation API ${data.status}`);
+    if (data.results.length !== batch.length)
+      throw new Error(
+        `${id}: elevation API returned ${data.results.length} results for ${batch.length} locations`
+      );
     for (const r of data.results) {
       if (r.elevation == null || Number.isNaN(r.elevation))
         throw new Error(`${id}: null elevation at ${r.location.lat},${r.location.lng}`);

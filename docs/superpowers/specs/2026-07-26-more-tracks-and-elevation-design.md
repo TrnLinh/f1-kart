@@ -72,8 +72,9 @@ parsing (needless work for a one-time bake of ~1,200 points).
    multiplier (default 1) exists as a softener if a grade proves undrivable.
 5. Suzuka: the synthetic figure-8 bridge lift is added on top of real terrain,
    with ≥6 m clearance enforced at the crossing.
-6. The generator additionally emits a per-point bridge-lift mask (0..1, only
-   nonzero for Suzuka) exported from `layoutPoints.js` alongside `POINTS`.
+6. The generator additionally emits a per-point bridge-lift mask (in meters
+   above local terrain, only nonzero for Suzuka) exported from
+   `layoutPoints.js` alongside `POINTS`.
 
 ### Engine changes
 

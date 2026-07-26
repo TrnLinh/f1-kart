@@ -54,7 +54,7 @@ when the five red lights go out.
 ## Development
 
 ```bash
-npm test          # unit tests for timing + track locator (Vitest)
+npm test          # unit tests for timing, track locator, elevation profile + terrain (Vitest)
 npm run build     # production build
 ```
 
