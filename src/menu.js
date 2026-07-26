@@ -1,5 +1,6 @@
 import { TRACKS } from "./track/layouts.js";
 import { loadBest, formatTime } from "./timing.js";
+import { createCarViewer } from "./carViewer.js";
 
 function polylineLength(points) {
   let len = 0;
@@ -55,7 +56,13 @@ export function createMenu(root, onSelect) {
       <h1>F1 KART</h1>
       <p class="menu-sub">TIME TRIAL · pick a circuit</p>
     </div>
-    <div class="menu-grid"></div>
+    <div class="menu-body">
+      <div class="menu-grid"></div>
+      <aside class="menu-side">
+        <div class="car-viewer"></div>
+        <div class="car-viewer-label">SHOWCAR</div>
+      </aside>
+    </div>
     <p class="menu-hint">↑ accelerate&nbsp;&nbsp;↓ brake&nbsp;&nbsp;← → steer&nbsp;&nbsp;R reset&nbsp;&nbsp;Esc pause</p>
   `;
   const grid = el.querySelector(".menu-grid");
@@ -76,12 +83,19 @@ export function createMenu(root, onSelect) {
     card.style.setProperty("--card-accent", accentCss);
     drawMiniLayout(card.querySelector("canvas"), track.points, accentCss);
     card.addEventListener("click", () => onSelect(track));
+    card.addEventListener("mouseenter", () =>
+      viewer.setLivery({ body: track.theme.accent })
+    );
     grid.appendChild(card);
   }
+
+  const viewer = createCarViewer(el.querySelector(".car-viewer"));
+  viewer.setLivery({ body: TRACKS[0].theme.accent });
 
   root.appendChild(el);
   return {
     dispose() {
+      viewer.dispose();
       el.remove();
     },
   };
