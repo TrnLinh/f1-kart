@@ -1,4 +1,11 @@
 import * as THREE from "three";
+import { makeNoiseTexture } from "./textures.js";
+
+// Tile length that divides the lap into a whole number of tiles, so the
+// road texture's v coordinate wraps seamlessly at the start line.
+export function roadTile(length, target = 16) {
+  return length / Math.max(1, Math.round(length / target));
+}
 
 const SAMPLE_SPACING = 3; // meters between centerline samples
 const KERB_CURVATURE = 0.012; // 1/m — kerbs where corners are tighter than ~83 m radius
@@ -79,7 +86,7 @@ export function buildTrack(layout) {
   const theme = layout.theme;
 
   // --- geometry helper: quad strip between two rails of vertices ---
-  function stripGeometry(indices, closed, vertA, vertB, colorAt, flat = false) {
+  function stripGeometry(indices, closed, vertA, vertB, colorAt, flat = false, vAt = null) {
     const list = closed ? [...indices, indices[0]] : indices;
     if (flat) {
       // One quad per segment with a single color — crisp kerb stripes instead
@@ -113,6 +120,7 @@ export function buildTrack(layout) {
     const m = list.length;
     const positions = new Float32Array(m * 2 * 3);
     const colors = new Float32Array(m * 2 * 3);
+    const uvs = vAt ? new Float32Array(m * 2 * 2) : null;
     const index = [];
     const c = new THREE.Color();
     for (let k = 0; k < m; k++) {
@@ -122,6 +130,10 @@ export function buildTrack(layout) {
       positions.set([a.x, a.y, a.z, b.x, b.y, b.z], k * 6);
       c.set(colorAt(i, k));
       colors.set([c.r, c.g, c.b, c.r, c.g, c.b], k * 6);
+      if (uvs) {
+        const v = vAt(i, k);
+        uvs.set([0, v, 1, v], k * 4);
+      }
       if (k < m - 1) {
         const v = k * 2;
         index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
@@ -130,6 +142,7 @@ export function buildTrack(layout) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    if (uvs) geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
     geo.setIndex(index);
     geo.computeVertexNormals();
     return geo;
@@ -144,8 +157,13 @@ export function buildTrack(layout) {
   const allIdx = samples.map((_, i) => i);
   const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
-  // Road (subtle shade variation so long straights aren't a flat slab)
-  const asphalt = new THREE.Color(0x3f434c);
+  // Road: asphalt noise over the vertex-color shade wobble
+  const tile = roadTile(length);
+  const roadMat = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    map: makeNoiseTexture({ seed: 7, floor: 0.78, blotches: 10 }),
+  });
+  const asphalt = new THREE.Color(0x474c56);
   const roadGeo = stripGeometry(
     allIdx,
     true,
@@ -154,9 +172,11 @@ export function buildTrack(layout) {
     (i) => {
       const v = 1 + 0.04 * Math.sin(i * 0.13);
       return asphalt.clone().multiplyScalar(v);
-    }
+    },
+    false,
+    (i, k) => (k * spacing) / tile
   );
-  const road = new THREE.Mesh(roadGeo, flatMat);
+  const road = new THREE.Mesh(roadGeo, roadMat);
   road.receiveShadow = true;
   group.add(road);
 
