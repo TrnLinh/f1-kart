@@ -1,0 +1,21 @@
+// src/track/scenery/index.js
+// Themed trackside scenery. Each theme module composes shared helpers;
+// unknown theme names get an empty (but valid) scenery group.
+import { createSceneryContext } from "./helpers.js";
+import { parkland } from "./parkland.js";
+import { countryside } from "./countryside.js";
+import { riviera } from "./riviera.js";
+import { funfair } from "./funfair.js";
+
+const THEMES = { parkland, countryside, riviera, funfair };
+
+export function addScenery(layout, trackData, terrain) {
+  const ctx = createSceneryContext(layout, trackData, terrain);
+  THEMES[layout.theme.name]?.(ctx);
+  return {
+    group: ctx.group,
+    update(dt) {
+      for (const u of ctx.updaters) u(dt);
+    },
+  };
+}

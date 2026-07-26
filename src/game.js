@@ -6,7 +6,7 @@ import { ChaseCamera } from "./chaseCamera.js";
 import { TrackLocator } from "./progress.js";
 import { LapTimer, loadBest, saveBest } from "./timing.js";
 import { Hud } from "./hud.js";
-import { addScenery } from "./track/scenery.js";
+import { addScenery } from "./track/scenery/index.js";
 import { createTerrain } from "./track/terrain.js";
 
 const KERB_REACH = 1.4;
