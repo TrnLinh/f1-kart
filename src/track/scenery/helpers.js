@@ -273,6 +273,56 @@ export function ferrisWheel(
   });
 }
 
+export function scatterPalms(ctx, count, minDist, maxDist) {
+  const { group, samples, n, rand, isClear, groundAt } = ctx;
+  const trunkGeo = new THREE.CylinderGeometry(0.28, 0.45, 7, 5);
+  trunkGeo.translate(0, 3.5, 0);
+  const frondGeos = [];
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.BoxGeometry(3.4, 0.16, 0.9);
+    g.translate(1.7, 0, 0); // extend outward from the crown
+    g.rotateZ(-0.35); // droop
+    g.rotateY((i / 6) * Math.PI * 2);
+    g.translate(0, 7, 0);
+    frondGeos.push(g);
+  }
+  const crownGeo = mergeGeometries(frondGeos);
+  const trunks = new THREE.InstancedMesh(
+    trunkGeo,
+    new THREE.MeshLambertMaterial({ color: 0x8a6a44 }),
+    count
+  );
+  const crowns = new THREE.InstancedMesh(
+    crownGeo,
+    new THREE.MeshLambertMaterial({ color: 0x3e8f45 }),
+    count
+  );
+  crowns.castShadow = true;
+  const m = new THREE.Matrix4();
+  const rot = new THREE.Matrix4();
+  let placed = 0;
+  let tries = 0;
+  while (placed < count && tries++ < count * 30) {
+    const s = samples[Math.floor(rand() * n)];
+    const side = rand() < 0.5 ? -1 : 1;
+    const off = s.bound + minDist + rand() * (maxDist - minDist);
+    const x = s.pos.x + s.normal.x * off * side + (rand() - 0.5) * 24;
+    const z = s.pos.z + s.normal.z * off * side + (rand() - 0.5) * 24;
+    if (!isClear(x, z, 4)) continue;
+    const sc = 0.8 + rand() * 0.6;
+    m.makeScale(sc, sc * (0.9 + rand() * 0.3), sc);
+    rot.makeRotationY(rand() * Math.PI * 2);
+    m.premultiply(rot);
+    m.setPosition(x, groundAt(x, z), z);
+    trunks.setMatrixAt(placed, m);
+    crowns.setMatrixAt(placed, m);
+    placed++;
+  }
+  trunks.count = placed;
+  crowns.count = placed;
+  group.add(trunks, crowns);
+}
+
 // ---------- small utils (module-private) ----------
 
 function lerp(a, b, t) {
