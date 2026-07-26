@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { TRACKS, trackById } from "./track/layouts.js";
 import { Game } from "./game.js";
 import { createMenu } from "./menu.js";
+import { createPipeline } from "./render/pipeline.js";
+import { loadQuality, saveQuality } from "./settings.js";
 
 const app = document.getElementById("app");
 const ui = document.getElementById("ui");
@@ -14,9 +16,20 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 
 const params = new URLSearchParams(location.search);
+// ?gfx= is a non-persisted override for scripted screenshots
+const gfxParam = params.get("gfx");
+const pipeline = createPipeline(renderer, {
+  quality: gfxParam === "high" || gfxParam === "low" ? gfxParam : loadQuality(),
+});
 
 let game = null;
 let menu = null;
+
+function setQuality(q) {
+  saveQuality(q);
+  pipeline.setQuality(q);
+  game?.setShadowQuality(pipeline.quality);
+}
 
 function showMenu() {
   game?.dispose();
@@ -30,7 +43,12 @@ function startGame(layout) {
   menu?.dispose();
   menu = null;
   renderer.domElement.style.display = "";
-  game = new Game(ui, renderer, layout, { onExit: showMenu });
+  game = new Game(ui, renderer, layout, {
+    onExit: showMenu,
+    pipeline,
+    quality: pipeline.quality,
+    onQualityChange: setQuality,
+  });
   if (params.get("auto") === "1") attachAutopilot(game);
 }
 
@@ -95,7 +113,7 @@ function attachAutopilot(g) {
 }
 
 window.addEventListener("resize", () => {
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  pipeline.setSize(window.innerWidth, window.innerHeight);
   game?.resize();
 });
 

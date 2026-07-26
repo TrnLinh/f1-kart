@@ -14,8 +14,15 @@ const KERB_REACH = 1.4;
 // One racing session on one track: scene, physics, timing, HUD, F1 start
 // lights, pause. Owned by main.js which calls update(dt) every frame.
 export class Game {
-  constructor(uiRoot, renderer, layout, { onExit } = {}) {
+  constructor(
+    uiRoot,
+    renderer,
+    layout,
+    { onExit, pipeline, quality = "high", onQualityChange } = {}
+  ) {
     this.renderer = renderer;
+    this.pipeline = pipeline ?? { render: (s, c) => renderer.render(s, c), quality };
+    this.onQualityChange = onQualityChange;
     this.layout = layout;
     this.onExit = onExit;
     this.uiRoot = uiRoot;
@@ -46,7 +53,8 @@ export class Game {
     );
     this.sun = new THREE.DirectionalLight(light.sunColor, light.sunIntensity);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = this.pipeline.quality === "high" ? 2048 : 1024;
+    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     Object.assign(this.sun.shadow.camera, {
       left: -90,
       right: 90,
@@ -134,9 +142,17 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
 
+  setShadowQuality(quality) {
+    const size = quality === "high" ? 2048 : 1024;
+    if (this.sun.shadow.mapSize.x === size) return;
+    this.sun.shadow.mapSize.set(size, size);
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null; // renderer re-allocates at the new size
+  }
+
   update(dt) {
     if (this.state === "paused") {
-      this.renderer.render(this.scene, this.camera);
+      this.pipeline.render(this.scene, this.camera);
       return;
     }
 
@@ -270,7 +286,7 @@ export class Game {
       this.hud.setTimes({ current: this.timer.currentMs });
     this.hud.updateMinimap(this.physics.position.x, this.physics.position.z);
 
-    this.renderer.render(this.scene, this.camera);
+    this.pipeline.render(this.scene, this.camera);
   }
 
   dispose() {
