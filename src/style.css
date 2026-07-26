@@ -272,7 +272,12 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* flex-start + auto margins on the first/last children centers the
+     content on tall viewports while keeping every element reachable by
+     scroll on short ones (justify-content: center would clip both ends). */
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding: 28px 0;
   gap: 34px;
   background:
     radial-gradient(1200px 500px at 50% -10%, #2c3140 0%, transparent 60%),
@@ -281,6 +286,11 @@ body {
 
 .menu-head {
   text-align: center;
+  margin-top: auto;
+}
+
+.menu-footer {
+  margin-bottom: auto;
 }
 
 .menu-kerb {

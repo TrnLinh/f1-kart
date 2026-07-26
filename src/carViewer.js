@@ -100,6 +100,9 @@ export function createCarViewer(container) {
       if (car) disposeObject(car.group);
       disposeObject(podium);
       renderer.dispose();
+      // Explicitly release the GL context: browsers cap live WebGL contexts
+      // and evict the oldest, which could be the main game renderer.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     },
   };
