@@ -1,0 +1,24 @@
+import geography from '../data/silverstone-2026.json';
+import { silverstoneDetail } from '../scenery/silverstone-detail.js';
+
+export const circuit = {
+  targetSeason: 2026,
+  points: geography.points,
+  geography,
+  timingId: geography.revision,
+  surfaceDetail: true,
+  terrainOptions: { refinement: 2 },
+  reconstruction: {
+    label: 'Metric trace · 2019 LiDAR · estimated landmarks',
+    measured: 'EA bare-earth terrain; local flight January–March 2019',
+    traced: 'Undated MIT centreline projected to metres',
+    estimated: 'Wing, stands, pit apron, runoff and vegetation',
+    targetLayoutVerified: false,
+  },
+  credits: {
+    label: 'EA / OGL 3 · centreline / MIT',
+    url: geography.sources.terrain.datasetUrl,
+    attributionUrl: './track-data-attribution.txt',
+  },
+  detailScenery: silverstoneDetail,
+};
