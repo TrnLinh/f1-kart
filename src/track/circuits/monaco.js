@@ -1,4 +1,6 @@
-import geography from '../data/monaco-2026.json';
+import baseGeography from '../data/monaco-2026.json';
+import marine from '../data/monaco-ocean-2026-v2.json';
+const geography={...baseGeography,terrain:marine.terrain,harbour:{...marine.harbour,waterY:marine.waterY},ocean:marine};
 import { monacoDetail } from '../scenery/monaco-detail.js';
 
 // Width, boundaries, timing sectors and all city geometry remain estimates.

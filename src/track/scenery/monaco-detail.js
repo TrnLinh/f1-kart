@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { addClouds, scatterPalms } from './helpers.js';
 import data from '../data/monaco-2026.json';
+import marine from '../data/monaco-ocean-2026-v2.json';
+import { monacoMarine, isMarineWater, waterEdgeX } from './monaco-marine.js';
 
 const palette = [0xe8d4b3,0xe8c1aa,0xe7dbc8,0xc7cfcc,0xd8c9b4,0xf2dfbe,0xddb6a4];
 const UP = new THREE.Vector3(0,1,0);
@@ -17,14 +19,14 @@ function instance(group,mat,placements,name,geometry=box) {
   }
   group.add(mesh);return mesh;
 }
-export function insideHarbour(x,z,polygon=data.harbour.polygon) {
+export function insideHarbour(x,z,polygon=marine.harbour.polygon) {
   let inside=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
     const a=polygon[i],b=polygon[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])inside=!inside;
   }return inside;
 }
 function harbourDistance(x,z) {
   let distance=Infinity;
-  const p=data.harbour.polygon;
+  const p=marine.harbour.polygon;
   for(let i=0;i<p.length;i++){
     const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dz=b[1]-a[1];
     const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));
@@ -72,7 +74,9 @@ function city(ctx,detail) {
     const off=s.bound+Math.hypot(w,d)/2+3+rand()*105;
     const x=s.pos.x+s.normal.x*off*side,z=s.pos.z+s.normal.z*off*side;
     const angle=Math.atan2(s.tangent.x,s.tangent.z)+Math.PI/2;
-    if(insideHarbour(x,z)||harbourDistance(x,z)<Math.hypot(w,d)/2+24||!footprintClear(samples,x,z,w,d,angle,1.5))continue;
+    if(s.pos.z>-235&&s.pos.z<-50&&x>s.pos.x)continue; // open seaward tunnel frontage
+    if(Math.abs(x-waterEdgeX(z))<Math.hypot(w,d)/2+24)continue;
+    if([-w/2,w/2].some(u=>[-d/2,d/2].some(v=>isMarineWater(x+u*Math.cos(angle)+v*Math.sin(angle),z-u*Math.sin(angle)+v*Math.cos(angle))))||harbourDistance(x,z)<Math.hypot(w,d)/2+24||!footprintClear(samples,x,z,w,d,angle,1.5))continue;
     // Keep neighbouring facades legible rather than overlapping random slabs.
     if(footprints.some(p=>Math.hypot(x-p.x,z-p.z)<(Math.min(w,d)+Math.min(p.w,p.d))*.46))continue;
     const y=groundAt(x,z),colour=palette[Math.floor(rand()*palette.length)];
@@ -120,9 +124,9 @@ function tunnel(ctx,detail) {
     const s=samples[indices[k]],q=samples[indices[k+1]],dist=s.pos.distanceTo(q.pos);
     const angle=Math.atan2(q.pos.x-s.pos.x,q.pos.z-s.pos.z),mid=s.pos.clone().add(q.pos).multiplyScalar(.5);
     const off=s.bound+.6;
-    walls.push({x:mid.x-s.normal.x*off,y:mid.y+3.2,z:mid.z-s.normal.z*off,w:.7,h:6.4,d:dist+.1,angle});
+    walls.push({x:mid.x+s.normal.x*off,y:mid.y+3.2,z:mid.z+s.normal.z*off,w:.7,h:6.4,d:dist+.1,angle});
     if(k%7===0){
-      columns.push({x:mid.x+s.normal.x*off,y:mid.y+3.1,z:mid.z+s.normal.z*off,w:.65,h:6.2,d:1,angle});
+      columns.push({x:mid.x-s.normal.x*off,y:mid.y+3.1,z:mid.z-s.normal.z*off,w:.65,h:6.2,d:1,angle});
       beams.push({x:mid.x,y:mid.y+6.08,z:mid.z,w:2*(s.bound+1),h:.2,d:.7,angle});
       for(const side of [-1,1])lights.push({x:mid.x+s.normal.x*4*side,y:mid.y+5.96,z:mid.z+s.normal.z*4*side,w:.3,h:.14,d:2.8,angle});
     }
@@ -173,7 +177,7 @@ function streets(ctx,detail) {
     const s=samples[i],q=samples[(i+3)%samples.length],angle=Math.atan2(s.tangent.x,s.tangent.z);
     for(const side of [-1,1]){
       const offset=s.bound+1.8,x=s.pos.x+s.normal.x*offset*side,z=s.pos.z+s.normal.z*offset*side;
-      if(insideHarbour(x,z)||!footprintClear(samples,x,z,2.8,s.pos.distanceTo(q.pos)+.15,angle,.1))continue;
+      if(isMarineWater(x,z)||!footprintClear(samples,x,z,2.8,s.pos.distanceTo(q.pos)+.15,angle,.1))continue;
       const y=groundAt(x,z);
       paving.push({x,y:y+.08,z,w:2.8,h:.22,d:s.pos.distanceTo(q.pos)+.15,angle});
       if(i%9===0)markings.push({x,y:y+.21,z,w:2.5,h:.02,d:.05,angle});
@@ -212,8 +216,8 @@ export function monacoDetail(ctx) {
   ctx.group.add(detail);ctx.qualityGroups.push(detail);
   ctx.group.name='Monaco — estimated city, tunnel and Port Hercule';
   addClouds(ctx,{count:8,opacity:.6});
-  harbour(ctx,detail);city(ctx,detail);streets(ctx,detail);switchbackRetaining(ctx);tunnel(ctx,detail);
+  monacoMarine(ctx,detail,footprintClear);city(ctx,detail);streets(ctx,detail);switchbackRetaining(ctx);tunnel(ctx,detail);
   const clear=ctx.isClear;
-  ctx.isClear=(x,z,margin)=>!insideHarbour(x,z)&&clear(x,z,margin);
+  ctx.isClear=(x,z,margin)=>!isMarineWater(x,z)&&clear(x,z,margin);
   try{scatterPalms(ctx,70,10,65);}finally{ctx.isClear=clear;}
 }
