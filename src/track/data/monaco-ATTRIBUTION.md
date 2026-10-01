@@ -1,0 +1,85 @@
+# Monaco metric fallback — sources and changes
+
+Target season: 2026. Research reviewed 2026-10-01. This is a historical trace
+with inherited coarse heights and original estimated city geometry. The
+historical trace has not been independently matched to 2026 race-day geometry.
+No measured local DTM, imagery, building footprint package or licensed 3D city
+was obtained. No Formula 1, hotel or casino photographs/artwork are bundled.
+
+Centerline: Tomislav Bacinger, f1-circuits, `circuits/mc-1929.geojson`,
+https://github.com/bacinger/f1-circuits/blob/master/circuits/mc-1929.geojson
+(MIT, full notice below). The inherited input acquisition date is unknown.
+Changes: WGS84 longitude/latitude projected to EPSG:32632, approximately 10m
+resampling, origin subtraction, inherited elevation interpolation, and estimated
+start-line rotation to Boulevard Albert I. No horizontal or vertical arcade
+scale remains. SHA-256 source identity is recorded in monaco-2026.json.
+
+Elevation: 92 existing Mapzen values in the repository's `scratch/elev-monaco.json`.
+The bake reconstructs the precise old generator request coordinates and rejects
+any mismatch with key `82b20ed9c4cfb0f2`; an equal point count alone is insufficient.
+No service request was made in this pass. Actual acquisition date and individual
+source contributor/datum for these cached points were not captured by the old
+bake and remain unverified. Heights are only a coarse inherited display profile.
+A circular median and five-sample moving average retain its climb; the builder
+adds its gentle five-tap road filter. The raw request locations and cached values
+are retained in the distributable JSON for auditability.
+
+Open Topo Data documents a global one-arc-second Mapzen composite (roughly 30m
+nominal at the equator, sometimes interpolated from coarser sources), using
+Mapzen v1.1 downloaded May 2020:
+https://www.opentopodata.org/datasets/mapzen/
+https://www.opentopodata.org/api/
+Tilezen documents the composite's v1.1 release as 2017Q4, mixed open source
+terrain and coastline/building resampling issues:
+https://github.com/tilezen/joerd/blob/master/docs/data-sources.md
+Licences/reuse conditions remain those of its contributing terrain providers;
+the MIT centreline licence does not apply to elevation data. See the primary
+source terms and credits:
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://www.mapzen.com/rights/
+
+Terrain-provider notices retained for this regional/global composite:
+- Mapzen terrain data, served by Open Topo Data.
+- Europe terrain data produced using Copernicus data and information funded
+  by the European Union — EU-DEM layers.
+- SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey.
+- Global ETOPO1 terrain data: DOC/NOAA/NESDIS/NCEI — National Centers for
+  Environmental Information, NESDIS, NOAA, U.S. Department of Commerce.
+
+The 105 × 126 synthetic 10m raster is estimated from the inherited road profile;
+it is not an acquired terrain product. The estimated harbour polygon cuts the
+synthetic ground below an estimated water level. Display cells are 2.5m through
+interpolation, which does not add survey detail. The terrain/road corridor blend
+is a gameplay adaptation, not surveyed road edges or seawalls. Water outlines,
+quays, yachts, street pavements, retaining walls, balconies, windows, building
+heights/footprints, tunnel endpoints and its 6.2m ceiling clearance are original
+estimates. All scenery is created in project code; no third-party city asset
+licence is implied.
+
+The official 2026 Formula 1 circuit guide confirms the 3.337km reference length
+and distinctive street-circuit landmarks. It is used for reference facts only:
+https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi
+The source guide does not establish centimetre-scale edge positions, the
+historical trace's exact 2026 validity, or this model's landmark dimensions.
+
+## MIT centreline notice
+
+Copyright (c) 2019-2025 Tomislav Bacinger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
