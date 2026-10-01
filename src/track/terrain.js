@@ -4,13 +4,14 @@ import { rasterHeightAt, roadGroundHeight } from "./heightfield.js";
 
 function createRasterTerrain(trackData, theme, field) {
   const options = trackData.layout.terrainOptions ?? {};
+  const tint = options.tint ?? theme.grass;
   const baseHeight = rasterHeightAt(field);
   const heightAt = roadGroundHeight(trackData.samples, baseHeight, trackData.halfWidth);
   const { columns, rows, cellSize, minX, minZ } = field;
   const width = (columns - 1) * cellSize, depth = (rows - 1) * cellSize;
   // Refine the displayed mesh to 5m so hillside triangles cannot span the
   // entire verge. This interpolates the original 10m data, not new surveys.
-  const refinement = options.refinement ?? 2;
+  const refinement = options.refinement ?? (options.displayCellSize ? Math.max(1, Math.ceil(cellSize / options.displayCellSize)) : 2);
   const geo = new THREE.PlaneGeometry(width, depth, (columns - 1) * refinement, (rows - 1) * refinement);
   geo.rotateX(-Math.PI / 2);
   const position = geo.attributes.position;
@@ -34,7 +35,7 @@ function createRasterTerrain(trackData, theme, field) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
   }
-  const mat = new THREE.MeshStandardMaterial({ color: texture ? 0xffffff : theme.grass,
+  const mat = new THREE.MeshStandardMaterial({ color: texture ? 0xffffff : tint,
     map: texture, roughness: 1, metalness: 0 });
   if (texture && options.surfaceUrl) {
     const surfaces = new THREE.TextureLoader().load(options.surfaceUrl);
@@ -68,7 +69,7 @@ function createRasterTerrain(trackData, theme, field) {
     mat.bumpScale = options.bumpScale ?? 0.04;
   }
   const terrain = new THREE.Mesh(geo, mat);
-  terrain.name = options.name ?? `${trackData.layout.name} — terrain`;
+  terrain.name = options.name ?? options.rasterLabel ?? `${trackData.layout.name} — terrain`;
   terrain.position.set(minX + width / 2, 0, minZ + depth / 2);
   terrain.receiveShadow = true;
   const mesh = new THREE.Group();
@@ -76,7 +77,7 @@ function createRasterTerrain(trackData, theme, field) {
   // Background below the crop. No invented elevation falloff near the road.
   const farGeo = new THREE.PlaneGeometry(width + 5200, depth + 5200);
   farGeo.rotateX(-Math.PI / 2);
-  const far = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: theme.grass, roughness: 1 }));
+  const far = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: tint, roughness: 1 }));
   far.position.set(minX + width / 2, Math.min(...field.heights) - 10, minZ + depth / 2);
   mesh.add(far);
   return { mesh, heightAt, baseHeight };
@@ -167,7 +168,10 @@ export function createTerrain(trackData, theme) {
   if (trackData.layout?.geography?.terrain)
     return createRasterTerrain(trackData, theme, trackData.layout.geography.terrain);
   const { samples } = trackData;
-  const heightAt = makeGroundHeight(samples);
+  const tint = trackData.layout?.terrainOptions?.tint ?? theme.grass;
+  const detailed = Boolean(trackData.layout?.surfaceDetail);
+  const baseHeight = makeGroundHeight(samples);
+  const heightAt = detailed ? roadGroundHeight(samples, baseHeight, trackData.halfWidth) : baseHeight;
   const xs = samples.map((s) => s.pos.x);
   const zs = samples.map((s) => s.pos.z);
   const minX = Math.min(...xs) - MARGIN;
@@ -178,7 +182,6 @@ export function createTerrain(trackData, theme) {
   const h = maxZ - minZ;
   const cx = (minX + maxX) / 2;
   const cz = (minZ + maxZ) / 2;
-  const detailed = Boolean(trackData.layout?.surfaceDetail);
   const segs = Math.min(SEG_CAP, Math.round(Math.max(w, h) / CELL));
   const segsX = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(w / CELL)) : segs;
   const segsZ = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(h / CELL)) : segs;
@@ -192,13 +195,13 @@ export function createTerrain(trackData, theme) {
   const GRASS_TILE = detailed ? 24 : 45; // meters per texture repeat
   if (grassTex) grassTex.repeat.set(w / GRASS_TILE, h / GRASS_TILE);
   const GroundMaterial = detailed ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
-  const mat = new GroundMaterial({ color: theme.grass, map: grassTex });
+  const mat = new GroundMaterial({ color: tint, map: grassTex });
   if (detailed && grassTex) {
     mat.bumpMap = makeGroundDetailTexture();
     mat.bumpScale = trackData.layout.terrainOptions?.bumpScale ?? 0.04;
     mat.roughness = 1;
   }
-  const farMat = new THREE.MeshLambertMaterial({ color: theme.grass });
+  const farMat = new THREE.MeshLambertMaterial({ color: tint });
   farMat.color.multiplyScalar(0.93);
 
   const geo = new THREE.PlaneGeometry(w, h, segsX, segsZ);

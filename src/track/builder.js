@@ -175,7 +175,7 @@ export function buildTrack(layout) {
       floor: 0.78, blotches: surfaceDetail ? 6 : 10 }),
   });
   if (surfaceDetail) {
-    roadMat.map.repeat.set(layout.roadWidth / 4, 1);
+    roadMat.map?.repeat.set(layout.roadWidth / 4, 1);
     roadMat.roughness = 0.94;
   }
   const asphalt = new THREE.Color(surfaceDetail ? 0x555658 : 0x474c56);

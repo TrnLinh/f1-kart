@@ -82,3 +82,218 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+# Interlagos source notice
+
+2026 target; layout for the event unverified. Older metre-scale MIT trace,
+inherited coarse Mapzen elevation profile, synthetic off-road terrain and
+procedural architecture/vegetation. No imagery or GeoSampa LAZ is included.
+
+Centerline: Copyright (c) 2019-2025 Tomislav Bacinger.
+https://github.com/bacinger/f1-circuits — MIT.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Elevation: inherited Open Topo Data Mapzen cache.
+https://www.opentopodata.org/datasets/mapzen/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+Mapzen / Open Topo Data. Global SRTM and GMTED2010 terrain data courtesy of the
+U.S. Geological Survey. Global ETOPO1 terrain data courtesy of the U.S. National
+Oceanic and Atmospheric Administration. The cache does not identify its local
+component, vertical datum or acquisition date. Service documentation records
+Mapzen v1.1 downloaded May 2020 and nominal 1 arc-second output, including some
+interpolation from lower-resolution sources. Component attribution is retained
+conservatively; this does not establish a local acquisition date or survey
+accuracy. The road profile is median/mean filtered, shifted to a local height
+origin, and resampled by lap fraction. Terrain away from it is a synthetic IDW
+extension with procedural hills. Buildings/stands/trees are original code
+estimates; widths, barriers, kerbs and start/finish remain approximate.
+
+Reference facts: municipal official circuit description, checked 2026-10-01.
+https://autodromodeinterlagos.prefeitura.sp.gov.br/circuito
+No official artwork is redistributed. Source organisations do not endorse this
+unofficial game. Input hashes and coordinate frame are in interlagos-2026.json.
+
+---
+
+# Monaco metric fallback — sources and changes
+
+Target season: 2026. Research reviewed 2026-10-01. This is a historical trace
+with inherited coarse heights and original estimated city geometry. The
+historical trace has not been independently matched to 2026 race-day geometry.
+No measured local DTM, imagery, building footprint package or licensed 3D city
+was obtained. No Formula 1, hotel or casino photographs/artwork are bundled.
+
+Centerline: Tomislav Bacinger, f1-circuits, `circuits/mc-1929.geojson`,
+https://github.com/bacinger/f1-circuits/blob/master/circuits/mc-1929.geojson
+(MIT, full notice below). The inherited input acquisition date is unknown.
+Changes: WGS84 longitude/latitude projected to EPSG:32632, approximately 10m
+resampling, origin subtraction, inherited elevation interpolation, and estimated
+start-line rotation to Boulevard Albert I. No horizontal or vertical arcade
+scale remains. SHA-256 source identity is recorded in monaco-2026.json.
+
+Elevation: 92 existing Mapzen values in the repository's `scratch/elev-monaco.json`.
+The bake reconstructs the precise old generator request coordinates and rejects
+any mismatch with key `82b20ed9c4cfb0f2`; an equal point count alone is insufficient.
+No service request was made in this pass. Actual acquisition date and individual
+source contributor/datum for these cached points were not captured by the old
+bake and remain unverified. Heights are only a coarse inherited display profile.
+A circular median and five-sample moving average retain its climb; the builder
+adds its gentle five-tap road filter. The raw request locations and cached values
+are retained in the distributable JSON for auditability.
+
+Open Topo Data documents a global one-arc-second Mapzen composite (roughly 30m
+nominal at the equator, sometimes interpolated from coarser sources), using
+Mapzen v1.1 downloaded May 2020:
+https://www.opentopodata.org/datasets/mapzen/
+https://www.opentopodata.org/api/
+Tilezen documents the composite's v1.1 release as 2017Q4, mixed open source
+terrain and coastline/building resampling issues:
+https://github.com/tilezen/joerd/blob/master/docs/data-sources.md
+Licences/reuse conditions remain those of its contributing terrain providers;
+the MIT centreline licence does not apply to elevation data. See the primary
+source terms and credits:
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://www.mapzen.com/rights/
+
+Terrain-provider notices retained for this regional/global composite:
+- Mapzen terrain data, served by Open Topo Data.
+- Europe terrain data produced using Copernicus data and information funded
+  by the European Union — EU-DEM layers.
+- SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey.
+- Global ETOPO1 terrain data: DOC/NOAA/NESDIS/NCEI — National Centers for
+  Environmental Information, NESDIS, NOAA, U.S. Department of Commerce.
+
+The 105 × 126 synthetic 10m raster is estimated from the inherited road profile;
+it is not an acquired terrain product. The estimated harbour polygon cuts the
+synthetic ground below an estimated water level. Display cells are 2.5m through
+interpolation, which does not add survey detail. The terrain/road corridor blend
+is a gameplay adaptation, not surveyed road edges or seawalls. Water outlines,
+quays, yachts, street pavements, retaining walls, balconies, windows, building
+heights/footprints, tunnel endpoints and its 6.2m ceiling clearance are original
+estimates. All scenery is created in project code; no third-party city asset
+licence is implied.
+
+The official 2026 Formula 1 circuit guide confirms the 3.337km reference length
+and distinctive street-circuit landmarks. It is used for reference facts only:
+https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi
+The source guide does not establish centimetre-scale edge positions, the
+historical trace's exact 2026 validity, or this model's landmark dimensions.
+
+## MIT centreline notice
+
+Copyright (c) 2019-2025 Tomislav Bacinger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+# Monza metric trace and coarse elevation attribution
+
+Target season: 2026. Generated `monza-2026.json` is based on the unsurveyed
+Monza centerline in Tomislav Bacinger's [f1-circuits](https://github.com/bacinger/f1-circuits),
+licensed MIT. The inherited WGS84 coordinates were projected to EPSG:32632,
+shifted to a local metre origin and resampled at approximately 8m. Dates of
+the original trace acquisition and survey are unknown.
+
+Elevations are interpolated from the existing OpenTopoData Mapzen cache after
+its exact query-location fingerprint is verified, using median and circular
+smoothing and removal of the old arcade vertical scaling. Source acquisition
+date, component DEM resolution and vertical datum were not retained in that
+cache. This is a coarse composite global DEM profile, not measured local road
+or surrounding terrain. Nearby ground, vegetation, pit buildings, grandstands
+and the historic banking remnant are authored procedural estimates.
+
+Elevation source: [OpenTopoData Mapzen](https://www.opentopodata.org/datasets/mapzen/),
+using open terrain tiles distributed by Mapzen/Tilezen. Relevant European/global
+provider credits: Europe terrain data produced using Copernicus data and
+information funded by the European Union — EU-DEM layers; global GMTED2010 and
+SRTM terrain data courtesy of the U.S. Geological Survey. The inherited cache
+does not identify which component provided each elevation; these credits retain
+the relevant provider attribution rather than asserting a specific component.
+Provider terms and attribution: [Tilezen source notices](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+No Lombardia terrain, official F1/Monza artwork, commercial imagery or OSM
+geometry is redistributed. No source organisation endorses this reconstruction.
+
+## MIT notice for the inherited centerline
+
+Copyright (c) 2019-2025 Tomislav Bacinger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+# Silverstone terrain and trace attribution
+
+Contains public sector information licensed under the Open Government Licence v3.0.
+© Environment Agency copyright and/or database right 2022. All rights reserved.
+
+- Dataset: EA LIDAR Composite Digital Terrain Model, 1m, 2022 edition.
+  https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-digital-terrain-model-dtm-1m
+- Licence: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+- Local survey index: F_DTM_P_10720, 18 January–29 March 2019.
+- Extracted a bounded numeric WCS crop at 10m spacing, rounded relative heights,
+  interpolated road heights and display cells. EPSG:27700 horizontal; Newlyn/ODN
+  vertical datum (EPSG:5701). Source hashes and exact queries accompany the JSON.
+  Display refinement does not increase the measured resolution.
+- Historical centreline: bacinger/f1-circuits, MIT, copyright Tomislav Bacinger.
+  https://github.com/bacinger/f1-circuits/blob/master/circuits/gb-1948.geojson
+  Projected to metres using a PROJ operation with reported 2m accuracy; acquisition
+  date and target-season local road agreement remain unverified.
+
+Wing, stands, solar arrays, runoff and trees are original estimated Three.js
+geometry. No aerial imagery or source artwork is redistributed. The 2026 season
+is a target, with older terrain and unverified road edges. The full MIT licence
+is preserved in the Spa/base source notice above. Implementation and evidence:
+docs/tracks/silverstone-2026.md.

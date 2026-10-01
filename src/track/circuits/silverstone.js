@@ -7,7 +7,7 @@ export const circuit = {
   geography,
   timingId: geography.revision,
   surfaceDetail: true,
-  terrainOptions: { refinement: 2 },
+  terrainOptions: { refinement: 2, tint: 0x71815b },
   reconstruction: {
     label: 'Metric trace · 2019 LiDAR · estimated landmarks',
     measured: 'EA bare-earth terrain; local flight January–March 2019',

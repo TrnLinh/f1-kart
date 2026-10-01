@@ -24,6 +24,7 @@ try {
     const lap = await page.evaluate(() => {
       const g = window.__game();
       g.renderer.setAnimationLoop(null);
+      g.overlay.querySelector('[data-act="restart"]').click();
       const render = g.pipeline.render;
       g.pipeline.render = () => {};
       try {
@@ -45,7 +46,7 @@ try {
         g.locator.reset(i); g.chase.snapTo(g.physics.position, g.physics.heading);
         g.input.get = () => ({ throttle: 0, brake: 0, steer: 0, reset: false });
         g.state = "running"; g.update(1 / 60); g.state = "paused"; g.hud.hideLights();
-        for (const el of g.hud.el.querySelectorAll(".hud-toast, .hud-banner")) el.style.display = "none";
+        for (const el of g.hud.el.querySelectorAll(".hud-toast, .hud-banner, .hud-lights")) el.style.display = "none";
         g.pipeline.render(g.scene, g.camera);
       }, fraction);
       await page.screenshot({ path: `${output}/${id}-${name}-high.png` });
@@ -75,7 +76,7 @@ try {
       const xs = ss.map(s => s.pos.x), zs = ss.map(s => s.pos.z);
       const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
       const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
-      g.scene.fog = null; g.camera.far = 10000; g.camera.updateProjectionMatrix();
+      g.scene.fog = null; g.camera.near = 5; g.camera.far = 10000; g.camera.updateProjectionMatrix();
       g.camera.position.set(cx, Math.max(...ss.map(s => s.pos.y)) + span * 0.9, cz);
       g.camera.up.set(0, 0, -1); g.camera.lookAt(cx, 0, cz);
       g.hud.el.style.display = "none"; g.pipeline.render(g.scene, g.camera);

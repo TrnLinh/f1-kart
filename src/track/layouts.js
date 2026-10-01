@@ -4,6 +4,12 @@
 // armco-tight like the real street circuit).
 import { POINTS, LIFTS } from "./layoutPoints.js";
 import SPA_2026 from "./data/spa-2026.json";
+import { circuit as SILVERSTONE } from "./circuits/silverstone.js";
+import { circuit as MONZA } from "./circuits/monza.js";
+import { circuit as INTERLAGOS } from "./circuits/interlagos.js";
+import { circuit as MONACO } from "./circuits/monaco.js";
+
+const CIRCUITS = { silverstone: SILVERSTONE, monza: MONZA, interlagos: INTERLAGOS, monaco: MONACO };
 
 export const TRACKS = [
   {
@@ -178,6 +184,6 @@ export const TRACKS = [
     },
     points: POINTS.interlagos,
   },
-];
+].map(track => CIRCUITS[track.id] ? { ...track, surfaceDetail: true, ...CIRCUITS[track.id] } : track);
 
 export const trackById = (id) => TRACKS.find((t) => t.id === id);
