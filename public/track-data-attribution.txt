@@ -85,6 +85,120 @@ SOFTWARE.
 
 ---
 
+# Bahrain historical Sakhir GP — sources and assumptions
+
+Model target/revision season: 2026. This is the historical 5.412km Sakhir
+Grand Prix circuit, not a verified 2026 Sakhir race-day reconstruction.
+[F1's current 2026 Bahrain event](https://www.formula1.com/en/racing/2026/bahrain)
+is at Sepang, Malaysia. The requested Bahrain International Circuit model stays
+at Sakhir. The target-season layout verification flag is false.
+
+The inherited `scratch/bh-2002.geojson` centerline is from
+[Tomislav Bacinger's f1-circuits](https://github.com/bacinger/f1-circuits/blob/master/circuits/bh-2002.geojson),
+licensed MIT. Acquisition/survey date is unknown. WGS84 longitude/latitude is
+projected to EPSG:32639 (UTM 39N), shifted to a local origin and resampled at
+approximately 8m without imposing a uniform length correction.
+
+The inherited `scratch/elev-bahrain.json` contains 128 OpenTopoData Mapzen
+query elevations. The original query locations are reproduced exactly and
+validated against the cache fingerprint `483528e48c08c4a9` before use.
+Heights receive median-3 and circular-5 filtering, periodic lap-fraction
+interpolation, and a relative origin subtraction; no arcade vertical scaling.
+The cache does not retain the component DEM, source acquisition date or
+vertical datum. Nominal Mapzen spacing is 1 arc-second (~30m), potentially
+interpolated from coarser sources. This is a coarse historical profile, not
+surveyed road or surrounding ground. Surrounding terrain is synthetic and
+derived from the road heights; no local numeric DTM or imagery is included.
+
+Elevation service: [OpenTopoData Mapzen](https://www.opentopodata.org/datasets/mapzen/).
+Tiles distributed by Mapzen/Tilezen. Relevant global provider credits retained:
+SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey;
+global ETOPO1 terrain data, DOC/NOAA/NESDIS/NCEI, National Centers for
+Environmental Information, NESDIS, NOAA, U.S. Department of Commerce.
+Exact local component provenance is unknown; these credits do not assert
+that every named component was used. Terms/provider attribution:
+[Tilezen source notices](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+[Bahrain SLRB's 1m DTM service](https://www.slrb.gov.bh/en/digital-terrain-model)
+requires a signed licence and fees. No SLRB data was acquired or redistributed.
+
+All building dimensions/placements, desert ridges, palms, runoff, catch fences,
+lighting and seating are original procedural estimates. BIC's
+[description of its eight-storey circular tower](https://www.bahraingp.com/blog/news/f1-fans-first-to-witness-bahrains-iconic-bic-tower-in-a-whole-new-light/)
+informed its recognisable form; official images, facade video, logos and
+architectural assets are not embedded. Neither F1, BIC nor a source agency
+endorses this model. Road width, banking, boundaries, start/finish, pit route
+and equal-third sector timing remain approximate.
+
+## MIT notice for the inherited centerline
+
+Copyright (c) 2019-2025 Tomislav Bacinger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## Circuit of the Americas / United States GP (2026 target)
+
+**Centreline.** Copyright (c) 2019–2025 Tomislav Bacinger. MIT licence,
+complete notice distributed in `cota-centerline-LICENSE.txt`. Source:
+https://github.com/bacinger/f1-circuits/blob/394d8fbe70ef2c0b0c8d23ff7bee61fa09606055/circuits/us-2012.geojson
+The commit-pinned raw input is `cota-centerline-source.geojson`; geometry is
+undated, and 2012 refers to the circuit's opening year. It is projected from
+WGS84 longitude/latitude to EPSG:32614, uniformly resampled at ≤12m, retains
+original winding/approximate start, and uses measured terrain heights with a
+short five-tap filter. No length compression is applied.
+
+**Terrain.** Map services and data available from U.S. Geological Survey,
+National Geospatial Program. US Government public domain; primary terms:
+https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map
+Numeric service:
+https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
+Locked source raster 114911: USGS one meter x63y334 TX Central B1 2017;
+service index reports acquisition **2017-01-28 to 2017-03-22**, publication
+2020-03-30, NAVD88 orthometric metres. `/114911/info` confirms native EPSG:26914
+(NAD83 / UTM14N), 1m cells. The service, acquired 2026-10-02, exported a bounded
+2420×1660m numeric F32 crop to EPSG:32614 at 10m, bilinearly resampling the 1m source.
+`cota-usgs-dtm-10m.tif` is the complete small raw crop; catalogue response is
+losslessly distributed in `cota-usgs-source-metadata.json.gz` and native raster
+metadata in `cota-usgs-raster-info.json`. Export parameters, bounds and SHA256
+fingerprints are recorded in `cota-2026.json`. The mesh interpolates to 5m,
+adding no survey detail. Heights are relative to H0=150m NAVD88. Historic terrain
+does not establish the 2026 road surface or earthworks.
+
+**Reference only.** Formula 1's official 2026 event page lists 5513m and the
+October 25 race: https://www.formula1.com/en/racing/2026/united-states
+The reviewed 2025 FIA map supports the recognizable twenty-turn routing;
+no FIA map artwork is redistributed. Exact 2026 road edges, kerbs, barriers,
+pit lane and sector positions remain unverified.
+
+**Original scenery.** The observation tower, red tube veil/stage canopy,
+helical stairs, pit facade/garage bays, supported stands, seats, Texas oak
+clusters and coloured runoff are original parametric geometry. They are
+estimated representations, with no copied architect models, imagery or textures.
+Architect's reference: https://www.mirorivera.com/observation-tower
+The published 251ft overall height and 230ft viewing deck guide proportions;
+landmark anchors, dimensions and detail are approximate. Coloured runoff and
+14m uniform asphalt width are estimates. No aerial imagery is distributed.
+
+---
+
 # Interlagos source notice
 
 2026 target; layout for the event unverified. Older metre-scale MIT trace,
@@ -131,6 +245,77 @@ Reference facts: municipal official circuit description, checked 2026-10-01.
 https://autodromodeinterlagos.prefeitura.sp.gov.br/circuito
 No official artwork is redistributed. Source organisations do not endorse this
 unofficial game. Input hashes and coordinate frame are in interlagos-2026.json.
+
+---
+
+# Jeddah Corniche metric coastal fallback — source notice
+
+Target season: 2026. Source reviewed and acquired: 2026-10-02.
+
+## Historical centerline (MIT)
+
+Source: Tomislav Bacinger, f1-circuits, `circuits/sa-2021.geojson`.
+Pinned repository commit: `394d8fbe70ef2c0b0c8d23ff7bee61fa09606055`.
+- Source: https://github.com/bacinger/f1-circuits/blob/394d8fbe70ef2c0b0c8d23ff7bee61fa09606055/circuits/sa-2021.geojson
+- Licence: https://github.com/bacinger/f1-circuits/blob/394d8fbe70ef2c0b0c8d23ff7bee61fa09606055/LICENSE.md
+- Raw input SHA-256: `4500c0f47b9329cc9359d75a397b39c00e4646a318d5c54edbf30d28d59b5df5`
+- Licence SHA-256: `f093960027c8ebcc3220000b8316ec29cc6f9149b7625ebad02524bf44ebf2f3`
+- Raw input and complete licence are distributed as `jeddah-source-sa-2021.geojson` and `jeddah-source-LICENSE.txt`; the bake rejects changed input hashes.
+
+Transformations: WGS84 geographic coordinates projected to EPSG:32637
+(WGS84 / UTM zone 37N), translated to a local metre origin and resampled
+every approximately 10m. One game unit is one metre. No correction to the
+official length and no arcade compression. The projected closed source
+polyline is 6,174.045m; Catmull-Rom road smoothing renders 6,168.751m.
+The raw trace uses a historical 2021 venue identifier; its actual acquisition
+and update date and agreement with 2026 race-day boundaries are unverified.
+
+## Official factual references (no artwork copied)
+
+- https://www.formula1.com/en/racing/2025/saudi-arabia — official 2025 circuit length 6.174km, 27 corners, Red Sea waterfront and floodlit race setting.
+- https://www.formula1.com/en/latest/article/bahrain-and-saudi-arabian-grands-prix-will-not-take-place-in-april.1hnqllVG85RSt8pbFc5Ivx — announcement of 2026-03-14: Saudi Arabian GP did not take place in April 2026.
+- https://www.formula1.com/en/racing/2026 — official calendar reviewed 2026-10-02 does not list Saudi Arabia. Jeddah remains the user's requested playable venue. No different venue is substituted and no actual 2026 race layout is claimed.
+
+## Original estimates; no elevation/image/3D city dataset
+
+The road is deliberately flat at arbitrary display height zero. The 20m
+synthetic grid contains flat land and a lowered western water cutout; its 10m
+rendered subdivision adds no survey detail. No measured vertical datum,
+bathymetry, true shoreline, surveyed building outline or road banking is
+claimed. The coastline is a visual western offset from the historical road
+envelope. Water level is a display estimate.
+
+Pit complex, 31 garage bays, roofed stands, skyline silhouettes, palms,
+floodlight masts, catch-fence locations and architectural dimensions are
+original procedural estimates for recognisability. They are not digitized
+named-building models. No commercial map artwork, aerial imagery or external
+3D city is embedded. Concrete/asphalt/paving/wire materials are generated.
+Road width, collision corridor, start line, painted kerbs, continuous barriers,
+pit route (decorative only), equal-third timing and all race-day fixtures are
+approximations. All non-roadside architectural/palm/lamp footprints are
+checked against every road branch; fencing is checked against asphalt edges.
+
+## MIT licence retained verbatim
+
+Copyright (c) 2019-2025 Tomislav Bacinger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ---
 

@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import { mkdir, writeFile } from "node:fs/promises";
 
 const ids = process.argv.slice(2);
-if (!ids.length) ids.push("monza", "monaco", "silverstone", "suzuka", "spa", "singapore", "bahrain", "interlagos");
+if (!ids.length) ids.push("monza", "monaco", "silverstone", "suzuka", "spa", "singapore", "bahrain", "interlagos", "qatar", "cota", "jeddah");
 const output = process.env.TRACK_CHECK_OUTPUT ?? "scratch/tracks-2026-v1";
 const base = process.env.TRACK_CHECK_URL ?? "http://127.0.0.1:5199";
 await mkdir(output, { recursive: true });
@@ -73,6 +73,10 @@ try {
       }, fraction);
       await page.screenshot({ path: `${output}/${id}-${name}-high.png` });
     }
+    const highVisibility = await page.evaluate(() => {
+      const objects = {}; window.__game().scenery.group.traverse(o => { objects[o.uuid] = o.visible; });
+      return objects;
+    });
     const rendering = await page.evaluate(() => {
       const g = window.__game();
       // Count the whole pipeline (including shadow/composer passes), not only
@@ -93,6 +97,20 @@ try {
     });
     assert(low === "low", `${id}: live low quality failed`);
     await page.screenshot({ path: `${output}/${id}-corner-low.png` });
+    const hiddenOnLow = await page.evaluate(before => {
+      let changed = 0;
+      window.__game().scenery.group.traverse(o => { if (before[o.uuid] && !o.visible) changed++; });
+      window.__game().overlay.classList.add("show");
+      return changed;
+    }, highVisibility);
+    await page.locator('[data-act="q-high"]').click();
+    const restored = await page.evaluate(before => {
+      const g = window.__game(); let ok = g.pipeline.quality === "high";
+      g.scenery.group.traverse(o => { if (before[o.uuid] !== o.visible) ok = false; });
+      g.overlay.classList.remove("show"); g.pipeline.render(g.scene, g.camera);
+      return ok;
+    }, highVisibility);
+    assert(restored, `${id}: high quality/detail restoration failed`);
     await page.evaluate(() => {
       const g = window.__game(), ss = g.track.samples;
       const xs = ss.map(s => s.pos.x), zs = ss.map(s => s.pos.z);
@@ -134,7 +152,7 @@ try {
     const reset = await page.evaluate(() => { const g=window.__game();g.update(1/60); return Math.abs(g.locator.update(g.physics.position).lateral); });
     await page.keyboard.up("r"); assert(reset < 0.2, `${id}: reset failed`);
     assert(errors.length === 0, `${id}: ${errors.join("\n")}`);
-    const report = { id, ...lap, rendering, controls: { speed, braking, steering, paused, offtrack, reset }, errors };
+    const report = { id, ...lap, rendering, graphics: { hiddenOnLow, restored }, controls: { speed, braking, steering, paused, offtrack, reset }, errors };
     reports.push(report); console.log(JSON.stringify(report));
     await writeFile(`${output}/report.json`, JSON.stringify(reports, null, 2));
     await context.close();
