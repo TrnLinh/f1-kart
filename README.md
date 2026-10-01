@@ -16,7 +16,7 @@ Lengths below are the rendered spline lengths, rounded to 0.1 km.
 | Circuit | Rendered length | Setting and terrain |
 | --- | --- | --- |
 | 🇮🇹 [Monza](docs/tracks/monza-2026.md) | 5.8 km | Park forest, pits, stands and estimated historic banking; coarse road heights |
-| 🇲🇨 [Monaco](docs/tracks/monaco-2026.md) | 3.3 km | Terraced buildings, tunnel and yacht harbour; coarse heights and synthetic ground |
+| 🇲🇨 [Monaco](docs/tracks/monaco-2026.md) | 3.3 km | 300 buildings, tunnel, animated Mediterranean water and 57 yachts; coarse heights and synthetic ground |
 | 🇬🇧 [Silverstone](docs/tracks/silverstone-2026.md) | 5.9 km | Wing, garage bays and stands; 2019 Environment Agency terrain |
 | 🇯🇵 [Suzuka](docs/tracks/suzuka-2026.md) | 5.8 km | Working overpass, pits, stands and Circuit Wheel; GSI terrain |
 | 🇧🇪 Spa-Francorchamps | 7.0 km | Wallonia terrain, licensed 2026 imagery, mixed forest and detailed Blender landmarks |

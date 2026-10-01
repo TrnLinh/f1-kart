@@ -7,8 +7,8 @@ Updated: 2026-10-02. Workspace: `/Users/lintran/Documents/Coding/f1-kart`.
 The user's requested seven original upgrades and three added tracks are integrated
 locally: Monza, Monaco, Silverstone, Suzuka, Singapore, Bahrain, Interlagos, Qatar
 (Lusail), COTA and Jeddah. Spa's completed reconstruction is preserved. Eleven
-circuits are available. Monaco's follow-up sea/yacht pass is being validated;
-finish that owned change and its integrated checks before treating this as final.
+circuits are available. Monaco's follow-up animated sea/yacht pass is integrated,
+with 57 vessels, open water, piers, quays and breakwaters. The requested work is complete.
 
 Read `README.md`, per-circuit `docs/tracks/<id>-2026.md`, and source notices.
 The original pre-track handoff is preserved at
@@ -65,7 +65,7 @@ The coordinator integrates owned commits by cherry-picking; no branch was remove
 | silverstone | tracks/silverstone-2026 | 41f7933 |
 | monza | tracks/monza-2026 | 8f9fc52 |
 | interlagos | tracks/interlagos-2026 | c67343b |
-| monaco | tracks/monaco-2026 | 35a9ddb; sea/yacht follow-up pending |
+| monaco | tracks/monaco-2026 | 35a9ddb + da65632 — sea/yacht follow-up |
 | suzuka | tracks/suzuka-2026 | 728a3ec |
 | qatar | tracks/qatar-2026 | c5a8c9a |
 | singapore | tracks/singapore-2026 | 2926a31 |
@@ -90,7 +90,7 @@ are estimates unless a track note explicitly establishes measured evidence.
 | Silverstone | 5890.482 | EA 2019 campaign, nominal 1m source exported at 10m, EPSG:27700/Newlyn. Wing, solar arrays and supported stands. |
 | Monza | 5786.829 | Fingerprint-validated inherited coarse heights; synthetic surroundings. Forest, pits, stands and estimated banking remnant. |
 | Interlagos | 4289.948 | Fingerprint-validated inherited coarse heights; synthetic 20m raster with 5m display cells. Urban hills, pits and stands. |
-| Monaco | 3321.237 | Coarse inherited profile, 51.429m main climb; synthetic 10m terrain with 2.5m display cells. 300 buildings, harbour/yachts and tunnel. |
+| Monaco | 3321.237 | Coarse inherited profile, 51.429m main climb; synthetic 10m terrain with 2.5m display cells. 300 buildings, animated open sea, 57 yachts and tunnel. |
 | Suzuka | 5805.557 | Bounded GSI 10m grid, 98.84% DEM5A/rest DEM10B; source epochs unresolved. Estimated bridge underside clearance 7.824m. |
 | Singapore | 4928.287 | Current post-2023 long-straight topology checked against organiser's 2026 map; coarse heights, synthetic 4m display ground. Night skyline/Flyer. |
 | Bahrain | 5406.039 | Historical requested Sakhir trace, coarse heights; synthetic desert. Tower, garages, stands and palms. |
@@ -107,7 +107,7 @@ Subdividing a terrain mesh adds interpolation, not new survey evidence.
 Monaco's city/harbour/sea and yacht geometry are original estimates. Google Maps
 and official Port Hercule information are reference material; no Google imagery or
 proprietary 3D city is redistributed. Road height, hill profile, tunnel and timing
-namespace must remain intact during the sea pass.
+namespace remain intact after the sea pass.
 
 2026 event metadata is explicit in track notes: official current sources do not
 establish a 2026 Sakhir or Jeddah race-day layout. The requested historical circuits
@@ -197,10 +197,36 @@ high/low driving plus aerial screenshots. Aerial QA alone uses a larger near pla
 Complete-pipeline draw/triangle statistics include shadows/composer and are not FPS.
 Reports/screenshots stay in ignored `scratch/tracks-2026-v1/`.
 
-Final integration checks and Monaco sea-pass results will be recorded here after
-completion. Dedicated worker checks and source-reproduction tests already pass;
-see each track note for commands and original reports. Keep the existing build's
-large-chunk advisory separate from runtime errors.
+Final integrated validation, 2026-10-02:
+
+- `npm test`: **96 tests across 21 files pass**, including Monaco's seven geography/marine tests.
+- Production build passes with existing output preserved. Main JS is 2456KB / 829KB
+  gzipped; Vite's large-chunk advisory remains. No FPS claim is made.
+- All eleven integrated circuits complete deterministic full laps, save new best-lap
+  records, pass manual controls/terrain edge checks and restore high detail after low.
+  Reports show zero page, console or asset errors.
+- Spa remains 151.100s / 6989.587m; its GLB landmarks load. Protected data/assets/scenery
+  show no changes against `022618a`. A read-only engine comparison, with textures
+  stubbed, hashes all sample data, 41 road meshes and both terrain meshes identically.
+- Monaco remains 111.233s / 3321.237m / 51.429m relief / 300 buildings. Dedicated
+  marine checks confirm 57 yachts, advancing wave time/boat matrices, clear outer
+  road edges, all 280 marine structure footprints and high/low graphics. Quay-facing,
+  tunnel-seaward and aerial images are in `scratch/monaco-ocean-v2/`.
+- Actual WebGL allocation tests across repeated circuit/menu transitions return to
+  the same baseline after each session, including Monaco's marine scene. Before
+  the disposal fix, buffers and shadow textures accumulated with each return.
+- Eleven-card menu is reachable/selectable at 1280×480 and 900×500. Screenshots and
+  reports remain in `scratch/menu-2026-v1/`.
+- Authored diffs pass whitespace checks. The original Spa/base and ten additional
+  notices are synchronized into public/production attribution. No files, branches,
+  worktrees or Blender objects were deleted, and no push occurred.
+
+Development lap seconds (not real F1 performance): Monza 116.567; Monaco 111.233;
+Silverstone 129.950; Suzuka 130.450; Spa 151.100; Singapore 143.933; Bahrain 135.783;
+Interlagos 104.500; Qatar 120.250; COTA 152.467; Jeddah 138.633.
+
+Dedicated worker reports remain in their retained worktrees. Source-reproduction
+commands and remaining evidence gaps are in the corresponding track notes.
 
 Do not run the historical all-track compressed generator to update active metric
 circuits. Continue with owned bakes and narrow integration changes. Retain every
