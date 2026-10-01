@@ -1,27 +1,35 @@
 # F1 Kart — Time Trial
 
-A browser time-trial racing game with a Mario Kart-style third-person camera
-and eight Formula 1 circuit layouts with elevation baked from public terrain
-data, built with Three.js. Spa's 2026 geographic pilot uses metre-scale geometry,
-Wallonia terrain and aerial imagery, detailed ground materials, mixed forests,
-metal barriers and fencing, and two Blender landmarks with facade/seating detail.
-The other seven circuits use compressed procedural geometry. Centerlines are
-traced from mapped circuit data, so
-Monza's Parabolica, Monaco's hairpin, Silverstone's Maggotts–Becketts and
-Suzuka's figure-8 crossover (with a working bridge) are all really there.
+A browser time-trial racing game with a Mario Kart-style chase camera and eleven
+Formula 1 circuit layouts, built with Three.js. Every circuit now uses metre-scale
+mapped geometry and detailed scenery. Spa retains its completed 2026 reconstruction;
+seven original circuits have been upgraded, with Lusail, COTA and Jeddah added.
+
+Terrain evidence varies by circuit: Spa, Silverstone, Suzuka and COTA use numeric
+regional terrain grids; other settings use explicitly labelled coarse or synthetic
+terrain. The 2026 target label does not establish surveyed race-day geometry.
 
 ## Circuits
 
-| Circuit | Length (game scale) | Character |
+Lengths below are the rendered spline lengths, rounded to 0.1 km.
+
+| Circuit | Rendered length | Setting and terrain |
 | --- | --- | --- |
-| 🇮🇹 Monza | 3.4 km | Temple of Speed — long straights, chicanes |
-| 🇲🇨 Monaco | 2.3 km | Tight streets, armco right at the kerbs |
-| 🇬🇧 Silverstone | 3.5 km | Fast, flowing countryside sweeps |
-| 🇯🇵 Suzuka | 3.4 km | The figure-8 with over/under bridge |
-| 🇧🇪 Spa-Francorchamps | 7.0 km | 2026 geographic pilot — measured terrain and mapped landmarks |
-| 🇸🇬 Singapore | 2.8 km | Night street circuit under the lights |
-| 🇧🇭 Bahrain | 3.2 km | Desert stop-and-go, huge run-off |
-| 🇧🇷 Interlagos | 2.9 km | Compact anti-clockwise rollercoaster |
+| 🇮🇹 [Monza](docs/tracks/monza-2026.md) | 5.8 km | Park forest, pits, stands and estimated historic banking; coarse road heights |
+| 🇲🇨 [Monaco](docs/tracks/monaco-2026.md) | 3.3 km | Terraced buildings, tunnel and yacht harbour; coarse heights and synthetic ground |
+| 🇬🇧 [Silverstone](docs/tracks/silverstone-2026.md) | 5.9 km | Wing, garage bays and stands; 2019 Environment Agency terrain |
+| 🇯🇵 [Suzuka](docs/tracks/suzuka-2026.md) | 5.8 km | Working overpass, pits, stands and Circuit Wheel; GSI terrain |
+| 🇧🇪 Spa-Francorchamps | 7.0 km | Wallonia terrain, licensed 2026 imagery, mixed forest and detailed Blender landmarks |
+| 🇸🇬 [Singapore](docs/tracks/singapore-2026.md) | 4.9 km | Current long-straight topology, skyline and Flyer at night; coarse heights |
+| 🇧🇭 [Bahrain / Sakhir](docs/tracks/bahrain-2026.md) | 5.4 km | Sakhir Tower, garages, palms and desert runoff; coarse heights |
+| 🇧🇷 [Interlagos](docs/tracks/interlagos-2026.md) | 4.3 km | Hills, detailed pits, stands and urban surroundings; coarse heights |
+| 🇶🇦 [Lusail / Qatar](docs/tracks/qatar-2026.md) | 5.4 km | Floodlit pits, grandstands and desert runoff; synthetic flat ground |
+| 🇺🇸 [Circuit of the Americas](docs/tracks/cota-2026.md) | 5.5 km | Turn 1 climb, observation tower and stadium; 2017 USGS terrain |
+| 🇸🇦 [Jeddah Corniche](docs/tracks/jeddah-2026.md) | 6.2 km | Coastal night circuit, garages, skyline and fencing; synthetic flat ground |
+
+Track notes record source dates, licences, coordinate frames, assumptions and
+2026 event/layout verification. Scenery footprints, building details, road widths,
+kerbs, barriers, decorative pit lanes and timing lines remain approximate.
 
 ## Running
 
@@ -45,54 +53,67 @@ when the five red lights go out.
 
 ## Features
 
-- F1-style five-red-lights start; the clock starts at lights-out
-- Three timed sectors with live split deltas, last/best lap on the HUD
-- Best lap per circuit saved in localStorage (shown on the menu cards)
-- Off-track grass slows you hard; walls are soft-clamped so you scrub, not stop
-- Baked terrain elevation on every circuit; Spa uses a two-dimensional SPW terrain grid
-- Live minimap with your position; per-circuit themed scenery (Monza parkland,
-  Monaco riviera buildings, Silverstone grandstands, Suzuka's Ferris wheel)
+- Five-red-lights start, three sectors and live last/best-lap timing
+- Saved best laps with separate namespaces for the metric reconstructions
+- Off-road slowdown, soft wall clamping and an animated minimap
+- Physical-scale asphalt/ground detail and setting-specific instanced scenery
+- Live high/low graphics controls with reversible detail visibility
+- Per-circuit season, precision and source labels in the menu and HUD
 
 ## Development
 
 ```bash
-npm test          # unit tests for timing, track locator, elevation profile + terrain (Vitest)
-npm run build -- --emptyOutDir false  # preserve existing output files
+npm test
+npm run build -- --emptyOutDir false
+npm run dev -- --host 127.0.0.1 --port 5199
+node scripts/check-tracks.mjs
+node scripts/check-spa.mjs
 ```
 
-Dev helpers (need Chrome installed):
+The build flag preserves existing output files. Browser checks need Chrome.
+`check-tracks.mjs` defaults to all eleven circuits; pass track IDs to check a
+subset. It validates fixed-step full laps, saved timing, real keyboard controls,
+terrain triangle heights at both asphalt edges, live high→low→high switching,
+and browser/asset errors. Screenshots and reports stay in ignored
+`scratch/tracks-2026-v1/`. These lap times are development checks, not real F1
+performance or GPU benchmarks.
 
-- `?track=<id>` boots straight into a circuit (`monza`, `monaco`,
-  `silverstone`, `suzuka`, `spa`, `singapore`, `bahrain`, `interlagos`); add `&auto=1` for the centerline autopilot
-- `node scripts/lap.mjs <track>` — autopilot a full lap headlessly and report
-  the time
-- `node scripts/generate-layouts.mjs` — regenerate `src/track/layoutPoints.js`
-  from the GeoJSON centerlines in `scratch/` (legacy arcade pipeline)
-- `uv run scripts/bake-spa.py` — regenerate Spa's geographic data from cached
-  samples; add `--fetch` to acquire missing elevation and imagery
-- `uv run scripts/blender-mcp.py --inspect` — inspect the open Blender scene
-  through Blender's official MCP server
-- `uv run scripts/bake-spa-surfaces.py` — regenerate the approximate ground
-  palette from the intact licensed aerial crop; close-up detail is tiled in metres
-- `assets/spa-2026-detail-v2.blend` — editable pit facade and grandstand detail;
-  the game loads `src/track/data/spa-landmarks-detail-v2.glb`
-- `node scripts/check-spa.mjs` — simulated Spa lap and screenshots, with Vite on 5199
-- `node scripts/preview-layouts.mjs` — render layout SVGs for eyeballing
+Useful helpers:
+
+- `?track=<id>` opens a circuit directly; add `&auto=1` for centreline autopilot.
+  IDs: `monza`, `monaco`, `silverstone`, `suzuka`, `spa`, `singapore`, `bahrain`,
+  `interlagos`, `qatar`, `cota`, `jeddah`.
+- Each track note links its offline bake and dedicated validation commands.
+  Distributable numeric data is sufficient to run the game; some older bakes
+  also need the tracked GeoJSON/elevation inputs in `scratch/`.
+- `node scripts/sync-track-attribution.mjs` regenerates distributed source
+  notices from the preserved Spa/base notice and each track's attribution.
+- `uv run scripts/bake-spa.py` and `uv run scripts/bake-spa-surfaces.py` rebuild
+  Spa from cached inputs; `--fetch` on the geographic bake requests missing data.
+- `assets/spa-2026-detail-v2.blend` is the editable Spa landmark scene; the game
+  loads `src/track/data/spa-landmarks-detail-v2.glb`.
+- `uv run scripts/blender-mcp.py --inspect` inspects the open Blender scene.
+- `scripts/generate-layouts.mjs` is the historical compressed-layout generator;
+  active geographic circuits use their separate bakes.
 
 ## How it works
 
-Each circuit is a list of centerline points fed through a closed Catmull-Rom
-spline and sampled every 3 m. Everything derives from those samples: the road
-ribbon, kerbs (where curvature is tight), boundary walls, the Suzuka bridge
-deck and pillars, the minimaps, and all gameplay queries. A windowed
-locator projects onto adjacent road segments, interpolating height and progress
-continuously. Its search window makes the figure-8 crossover unambiguous. It
-drives surface detection, wall clamping, elevation,
-and lap/sector timing. Spa terrain and image registration use EPSG:3812 with
-one game metre per real metre; its dimensions, banking, kerbs, and timing lines
-still need a detailed reconstruction pass. Sources and modifications are in
-[the Spa attribution file](src/track/data/ATTRIBUTION.md); implementation details
-are in [the pilot specification](docs/superpowers/specs/2026-10-01-spa-geographic-pilot.md).
-Car physics is deliberately arcade: scalar longitudinal
-speed, speed-scaled steering, and a velocity direction that eases toward the
-heading for a light drift feel.
+Each mapped centreline feeds a closed Catmull-Rom spline, sampled roughly every
+3m. The samples drive road geometry, kerbs, boundaries, minimaps, spawn and
+physics queries. A windowed segment locator interpolates height and progress
+continuously and distinguishes Suzuka's two crossing branches. Bridge deck lift
+stays separate from bare-earth terrain.
+
+Each circuit owns its configuration, geographic data, scenery, source notice,
+bake, tests and notes. Shared terrain options handle imagery and imagery-free
+surfaces; geographic data does not automatically select Spa's barriers or credits.
+Metre-scale terrain display interpolation improves mesh joins without adding
+survey detail. Car physics remains arcade, with scalar speed, speed-dependent
+steering and a direction that eases toward the heading for a light drift feel.
+
+Sources and modifications are distributed in
+[track-data-attribution.txt](public/track-data-attribution.txt). The original
+[Spa attribution](src/track/data/ATTRIBUTION.md) and
+[pilot specification](docs/superpowers/specs/2026-10-01-spa-geographic-pilot.md)
+remain preserved. [HANDOFF.md](HANDOFF.md) records Git, retained worktrees,
+validation and continuation rules.
