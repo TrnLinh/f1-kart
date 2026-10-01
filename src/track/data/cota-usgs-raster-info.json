@@ -1,0 +1,37 @@
+{
+ "origin": {
+  "x": 629994,
+  "y": 3340006,
+  "spatialReference": {
+   "wkid": 26914,
+   "latestWkid": 26914
+  }
+ },
+ "blockWidth": 512,
+ "blockHeight": 512,
+ "pixelSizeX": 1,
+ "pixelSizeY": 1,
+ "extent": {
+  "xmin": 629994,
+  "ymin": 3329994,
+  "xmax": 640006,
+  "ymax": 3340006,
+  "spatialReference": {
+   "wkid": 26914,
+   "latestWkid": 26914
+  }
+ },
+ "bandCount": 1,
+ "pixelType": "F32",
+ "firstPyramidLevel": 1,
+ "maxPyramidLevel": 0,
+ "statistics": [
+  [
+   123.00601196,
+   193.22999573000001,
+   0,
+   -1
+  ]
+ ],
+ "histograms": null
+}

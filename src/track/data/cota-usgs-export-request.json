@@ -1,0 +1,29 @@
+{
+  "href": "https://elevation.nationalmap.gov/arcgis/rest/directories/elevation_output/3DEPElevation_ImageServer/_ags_bfb90458_cea2_4a89_9126_0e0cd3c730d5.tif",
+  "width": 242,
+  "height": 166,
+  "extent": {
+    "xmin": 630360,
+    "ymin": 3333670,
+    "xmax": 632780,
+    "ymax": 3335330,
+    "spatialReference": {
+      "wkid": 32614,
+      "latestWkid": 32614
+    }
+  },
+  "scale": 0,
+  "requestParameters": {
+    "f": "json",
+    "bbox": "630360,3333670,632780,3335330",
+    "bboxSR": 32614,
+    "imageSR": 32614,
+    "size": "242,166",
+    "format": "tiff",
+    "pixelType": "F32",
+    "noData": -9999,
+    "interpolation": "RSP_BilinearInterpolation",
+    "renderingRule": "{\"rasterFunction\": \"None\"}",
+    "mosaicRule": "{\"mosaicMethod\": \"esriMosaicLockRaster\", \"lockRasterIds\": [114911]}"
+  }
+}

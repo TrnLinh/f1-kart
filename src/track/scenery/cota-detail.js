@@ -1,0 +1,208 @@
+import * as THREE from 'three';
+import geography from '../data/cota-2026.json';
+
+// Original metre-scale interpretation. The 2017 terrain is measured; these
+// structures, coloured aprons and vegetation placements are estimates.
+const C={red:0xb72131,white:0xe6e4dc,dark:0x34414a,glass:0x365463,
+  concrete:0xa7a395,blue:0x294d78,steel:0xa8adaa,grass:0x858964};
+const UP=new THREE.Vector3(0,1,0);
+const local=(p,x,z)=>({x:p.x+p.tx*x+p.nx*z,z:p.z+p.tz*x+p.nz*z});
+
+// Interior grid checks plus conservative sampling padding against every road
+// branch. Large buildings cannot straddle a corner between four safe vertices.
+export function footprintClear(ctx,p,length,depth,margin=3) {
+  const nx=Math.ceil(length/4),nz=Math.ceil(depth/4);
+  for(let a=0;a<=nx;a++)for(let b=0;b<=nz;b++){
+    const q=local(p,(a/nx-.5)*length,(b/nz-.5)*depth);
+    if(!ctx.isClear(q.x,q.z,margin+3))return false;
+  }
+  return true;
+}
+function nearest(ctx,anchor){return ctx.samples.reduce((a,b)=>
+  Math.hypot(a.pos.x-anchor[0],a.pos.z-anchor[1])<Math.hypot(b.pos.x-anchor[0],b.pos.z-anchor[1])?a:b);}
+function poseAt(ctx,anchor,side,length,depth,offset=50){
+  const s=nearest(ctx,geography.referenceAnchors[anchor]);
+  for(let d=offset;d<=offset+100;d+=10){
+    const p={x:s.pos.x+s.normal.x*side*d,z:s.pos.z+s.normal.z*side*d,
+      tx:s.tangent.x,tz:s.tangent.z,nx:-s.tangent.z,nz:s.tangent.x,side};
+    if(footprintClear(ctx,p,length,depth)){p.y=ctx.groundAt(p.x,p.z);return p;}
+  }
+  return null;
+}
+function record(ctx,name,p,length,depth){ctx.group.userData.cota.landmarks.push({name,pose:p,length,depth});}
+function box(items,p,x,y,z,w,h,d,color,ground=false){
+  const q=local(p,x,z);
+  items.push({x:q.x,y:(ground?ctxGround(p,q):p.y)+y,z:q.z,w,h,d,
+    angle:Math.atan2(-p.tz,p.tx),color,shape:'box'});
+}
+// Per-bay foundations are terrain-conforming. p.ground is only an original
+// placement callback; the recorded public pose contains scalar geometry.
+function ctxGround(p,q){return p.ground?.(q.x,q.z)??p.y;}
+function beam(items,a,b,r,color,shape='cylinder'){
+  const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),v=bv.clone().sub(av);
+  items.push({position:av.add(bv).multiplyScalar(.5),quaternion:new THREE.Quaternion().setFromUnitVectors(UP,v.clone().normalize()),
+    w:r*2,h:v.length(),d:r*2,color,shape});
+}
+function flush(group,items,name){
+  const buckets=new Map();
+  for(const p of items){const key=`${Math.floor((p.x??p.position.x)/256)},${Math.floor((p.z??p.position.z)/256)},${p.shape}`;
+    if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(p);}
+  const geos={box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(.5,.5,1,6),
+    crown:new THREE.SphereGeometry(.5,8,5)};
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8});
+  const matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),color=new THREE.Color();
+  for(const [key,list]of buckets){const mesh=new THREE.InstancedMesh(geos[list[0].shape],mat,list.length);
+    mesh.name=`${name} ${key}`;mesh.castShadow=true;mesh.receiveShadow=true;
+    list.forEach((p,i)=>{q.copy(p.quaternion??new THREE.Quaternion().setFromAxisAngle(UP,p.angle??0));
+      matrix.compose(p.position??new THREE.Vector3(p.x,p.y,p.z),q,new THREE.Vector3(p.w,p.h,p.d));
+      mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(p.color));});
+    mesh.computeBoundingSphere();group.add(mesh);}
+}
+function surface(ctx,p,length,depth,color,name,pattern=false){
+  const arrays=new Map();
+  for(let x=-length/2;x<length/2;x+=4)for(let z=-depth/2;z<depth/2;z+=4){
+    const w=Math.min(4,length/2-x),d=Math.min(4,depth/2-z);
+    const corners=[[x,z],[x+w,z],[x,z+d],[x+w,z+d]].map(([a,b])=>local(p,a,b));
+    if(!corners.every(c=>ctx.isClear(c.x,c.z,6)))continue;
+    const col=pattern?(Math.floor((z+depth/2)/4)%7<2?C.red:color):color;
+    if(!arrays.has(col))arrays.set(col,{positions:[],indices:[]});
+    const a=arrays.get(col),k=a.positions.length/3;
+    for(const c of corners)a.positions.push(c.x,ctx.groundAt(c.x,c.z)+.05,c.z);
+    a.indices.push(k,k+2,k+1,k+1,k+2,k+3);
+  }
+  for(const[col,a]of arrays){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(a.positions,3));
+    geo.setIndex(a.indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:1}));
+    mesh.name=name;mesh.receiveShadow=true;ctx.group.add(mesh);}
+}
+function pit(ctx,main,detail){
+  const p=poseAt(ctx,'start',-1,340,38,65);if(!p)return;
+  record(ctx,'Pit facade',p,340,38);p.ground=ctx.groundAt;
+  // Separate bays follow the rising main straight; no long floating slab.
+  for(let i=0;i<34;i++){
+    const x=-165+i*10;
+    box(main,p,x,5.5,0,10,11,33,C.white,true);
+    box(main,p,x,3,16.7,8.3,5.2,.35,C.dark,true);
+    box(main,p,x,8.5,16.8,9.5,3,.35,C.glass,true);
+    box(main,p,x,11.25,0,10.25,.5,36,C.steel,true);
+    box(main,p,x,6,18,10,.4,2.8,C.red,true);
+    box(detail,p,x+4.5,6,17.2,.18,10,.2,C.white,true);
+    for(let y=.6;y<5.5;y+=.5)box(detail,p,x,y,16.94,8.1,.05,.08,C.steel,true);
+    for(let col=-3;col<=3;col+=2)box(detail,p,x+col,8.5,17,.1,2.9,.08,C.white,true);
+    box(detail,p,x,9.8,17,9.5,.15,.15,C.white,true);
+  }
+  const apron={...p};const q=local(p,0,29);apron.x=q.x;apron.z=q.z;
+  surface(ctx,apron,340,18,0x626465,'COTA visual pit apron');
+}
+function stand(ctx,anchor,side,length,main,detail){
+  const rows=12,depth=32,p=poseAt(ctx,anchor,side,length,depth,58);if(!p)return;
+  const foundation=[];
+  for(let x=-length/2;x<=length/2;x+=8)for(let z=-depth/2;z<=depth/2;z+=8){const q=local(p,x,z);foundation.push(ctx.groundAt(q.x,q.z));}
+  p.y=Math.max(...foundation)+.25;
+  record(ctx,`${anchor} supported stand`,p,length,depth);p.ground=ctx.groundAt;
+  for(let row=0;row<rows;row++){
+    const z=side*(-13+row*2.2),top=1.25+row*.78;
+    box(main,p,0,top-.2,z,length,.4,2.22,C.concrete);
+    for(let x=-length/2+3;x<length/2;x+=14){
+      const q=local(p,x,z),foot=ctx.groundAt(q.x,q.z),height=p.y+top-foot;
+      main.push({x:q.x,y:foot+height/2,z:q.z,w:.35,h:height,d:.4,angle:Math.atan2(-p.tz,p.tx),color:C.steel,shape:'box'});
+      if(row%3===0){const q=local(p,x,z),q2=local(p,x+5,z+side*4);
+        beam(detail,[q.x,p.y+.4,q.z],[q2.x,p.y+top,q2.z],.1,C.steel);}
+    }
+    for(let x=-length/2+1;x<length/2-1;x+=.9){
+      if(Math.abs(x)%24<1.7)continue;
+      const col=Math.abs(Math.floor(x/12))%3===0?C.red:row%5===0?C.white:C.blue;
+      box(detail,p,x,top+.2,z,.6,.3,.65,col);
+      box(detail,p,x,top+.53,z+side*.3,.6,.42,.12,col);
+    }
+  }
+  box(main,p,0,14,side*3,length+4,.5,35,C.white);
+  box(main,p,0,14.45,-side*13,length+4,.65,.5,C.red);
+  for(let x=-length/2+3;x<length/2;x+=14){
+    const q=local(p,x,side*15),foot=ctx.groundAt(q.x,q.z),height=p.y+14-foot;
+    main.push({x:q.x,y:foot+height/2,z:q.z,w:.38,h:height,d:.38,angle:Math.atan2(-p.tz,p.tx),color:C.steel,shape:'box'});
+  }
+  for(let i=0;i<3;i++)box(main,p,-length/3+i*length/3,8,-side*12,1.8,2.2,.8,C.dark);
+}
+function tower(ctx,main,detail){
+  const [x,z]=geography.referenceAnchors.tower;
+  let p=null;
+  // Keep the distinctive tower near the estimated amphitheatre plaza while
+  // checking its entire swept canopy footprint against the whole circuit.
+  for(const offset of [0,30,-30,60,-60,90,-90]){
+    const candidate={x:x+offset,z:z-24,tx:1,tz:0,nx:0,nz:1};
+    if(footprintClear(ctx,candidate,104,58)){candidate.y=ctx.groundAt(candidate.x,candidate.z);p=candidate;break;}}
+  if(!p)return;
+  record(ctx,'Observation tower and red stage canopy',p,104,58);
+  const world=(x,y,z)=>{const q=local(p,x,z);return[q.x,p.y+y,q.z];};
+  // Core and filigree piers, then a deck at architect's 230ft elevation.
+  box(main,p,27,35,0,4,70,4,C.dark);
+  box(main,p,27,70.25,0,19,.9,14,C.white);
+  box(main,p,27,71.2,-6.7,19,1.6,.18,C.glass);
+  box(main,p,27,71.2,6.7,19,1.6,.18,C.glass);
+  box(main,p,18,71.2,0,.18,1.6,14,C.glass);
+  box(main,p,36,71.2,0,.18,1.6,14,C.glass);
+  for(const sx of [-4.1,4.1])for(const sz of [-4.1,4.1])
+    beam(main,world(27+sx,0,sz),world(27+sx,70,sz),.18,C.white);
+  for(let h=2;h<68;h+=4){
+    for(const sx of [-4.1,4.1])beam(detail,world(27+sx,h,-4.1),world(27+sx,h+4,4.1),.07,C.steel);
+    for(const sz of [-4.1,4.1])beam(detail,world(22.9,h,sz),world(31.1,h+4,sz),.07,C.steel);
+  }
+  // Two original helical stair ribbons with horizontal treads and edge rails.
+  for(let k=0;k<2;k++)for(let i=0;i<240;i++){
+    const angle=i*.13+k*Math.PI,h=i*70/240,q=world(27+5*Math.cos(angle),h,5*Math.sin(angle));
+    detail.push({x:q[0],y:q[1],z:q[2],w:1.4,h:.09,d:1.4,angle:-angle,color:C.white,shape:'box'});
+    if(i%6===0)beam(detail,[q[0],q[1],q[2]],[q[0],q[1]+1,q[2]],.04,C.steel);
+  }
+  // Red veil: 18 narrow tubes sweep up, over the roof and fan over the stage.
+  // Every tube is original piecewise geometry, not a copied architect mesh.
+  for(let rib=0;rib<18;rib++){
+    const across=(rib-8.5),path=[];
+    for(let i=0;i<=30;i++){
+      const u=i/30;
+      let xx,yy,zz;
+      if(u<.55){const t=u/.55;xx=33+10*Math.sin(t*Math.PI/2);yy=76.5*(1-t);zz=across*.44;}
+      else{const t=(u-.55)/.45;xx=43-87*t;yy=5.5+8*Math.sin(t*Math.PI/2);zz=across*(.44+2.3*t);}
+      path.push(world(xx,yy,zz));
+    }
+    for(let i=0;i<path.length-1;i++)beam(main,path[i],path[i+1],.105,C.red);
+  }
+  box(main,p,-25,1,0,36,2,42,C.concrete);
+  box(main,p,-25,6,-22,38,10,1,C.dark);
+  for(let i=0;i<10;i++)box(detail,p,-38+i*2.8,2.7,-14,.45,1.4,.45,C.dark);
+  surface(ctx,p,100,55,0xa29a87,'COTA estimated amphitheatre plaza');
+}
+function runoff(ctx){
+  for(const[anchor,side,length,depth]of[['turn1',1,95,45],['esses',1,110,38],
+    ['turn9',1,85,45],['turn11',1,85,48],['turn12',1,100,44],['stadium',1,120,32],['turn20',1,90,42]]){
+    const p=poseAt(ctx,anchor,side,length,depth,52);if(p)surface(ctx,p,length,depth,0xb9b4a7,`${anchor} estimated striped runoff`,true);}
+}
+function vegetation(ctx,main,detail){
+  const{rand,samples,groundAt}=ctx;
+  for(let i=0;i<400;i++){
+    const s=samples[Math.floor(rand()*samples.length)],side=rand()<.5?-1:1,offset=80+rand()*160;
+    const x=s.pos.x+s.normal.x*side*offset+(rand()-.5)*35,z=s.pos.z+s.normal.z*side*offset+(rand()-.5)*35;
+    if(!ctx.isClear(x,z,9))continue;
+    // Avoid scattering through all accepted landmark footprints.
+    if(ctx.group.userData.cota.landmarks.some(l=>{const p=l.pose,dx=x-p.x,dz=z-p.z;
+      return Math.abs(dx*p.tx+dz*p.tz)<l.length/2+7&&Math.abs(dx*p.nx+dz*p.nz)<l.depth/2+7;}))continue;
+    const p={x,z,y:groundAt(x,z),tx:1,tz:0,nx:0,nz:1},h=3+rand()*6;
+    box(main,p,0,h*.42,0,.45,h*.84,.45,0x776853);
+    box(main,p,0,h*.78,0,4+rand()*4,h*.56,4+rand()*3,rand()<.5?0x66744b:0x737e50);
+    main[main.length-1].shape='crown';
+    box(detail,p,1.4,h*.86,.6,4,h*.4,3.6,0x7e8856);detail[detail.length-1].shape='crown';
+    for(let j=0;j<3;j++){
+      box(detail,p,(rand()-.5)*7,.4,(rand()-.5)*7,1.1,.8,1,0x87875d);detail[detail.length-1].shape='crown';}
+  }
+}
+export function cotaDetail(ctx){
+  ctx.group.name='COTA original metric detail';ctx.group.userData.cota={landmarks:[],precision:'estimated parametric scenery / 2017 measured terrain'};
+  const high=new THREE.Group();high.name='COTA high detail';ctx.group.add(high);
+  high.visible=ctx.quality!=='low';ctx.qualityGroups?.push(high);
+  const main=[],detail=[];
+  pit(ctx,main,detail);tower(ctx,main,detail);
+  for(const[anchor,side,length]of[['start',1,250],['turn1',1,135],['esses',1,100],
+    ['turn11',1,110],['turn12',1,130],['stadium',-1,100]])stand(ctx,anchor,side,length,main,detail);
+  runoff(ctx);vegetation(ctx,main,detail);
+  flush(ctx.group,main,'COTA persistent structures / Texas oaks');flush(high,detail,'COTA seats / lattice / foliage');
+  ctx.group.userData.cota.instanceCounts={main:main.length,high:detail.length};
+}
