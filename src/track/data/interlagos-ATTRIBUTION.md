@@ -1,0 +1,46 @@
+# Interlagos source notice
+
+2026 target; layout for the event unverified. Older metre-scale MIT trace,
+inherited coarse Mapzen elevation profile, synthetic off-road terrain and
+procedural architecture/vegetation. No imagery or GeoSampa LAZ is included.
+
+Centerline: Copyright (c) 2019-2025 Tomislav Bacinger.
+https://github.com/bacinger/f1-circuits — MIT.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Elevation: inherited Open Topo Data Mapzen cache.
+https://www.opentopodata.org/datasets/mapzen/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+Mapzen / Open Topo Data. Global SRTM and GMTED2010 terrain data courtesy of the
+U.S. Geological Survey. Global ETOPO1 terrain data courtesy of the U.S. National
+Oceanic and Atmospheric Administration. The cache does not identify its local
+component, vertical datum or acquisition date. Service documentation records
+Mapzen v1.1 downloaded May 2020 and nominal 1 arc-second output, including some
+interpolation from lower-resolution sources. Component attribution is retained
+conservatively; this does not establish a local acquisition date or survey
+accuracy. The road profile is median/mean filtered, shifted to a local height
+origin, and resampled by lap fraction. Terrain away from it is a synthetic IDW
+extension with procedural hills. Buildings/stands/trees are original code
+estimates; widths, barriers, kerbs and start/finish remain approximate.
+
+Reference facts: municipal official circuit description, checked 2026-10-01.
+https://autodromodeinterlagos.prefeitura.sp.gov.br/circuito
+No official artwork is redistributed. Source organisations do not endorse this
+unofficial game. Input hashes and coordinate frame are in interlagos-2026.json.
