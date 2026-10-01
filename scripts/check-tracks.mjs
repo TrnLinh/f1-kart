@@ -25,6 +25,27 @@ try {
       const g = window.__game();
       g.renderer.setAnimationLoop(null);
       g.overlay.querySelector('[data-act="restart"]').click();
+      const terrain = g.terrain.mesh.children[0], geo = terrain.geometry;
+      const p = geo.parameters, vertices = geo.attributes.position;
+      const meshHeight = (x, z) => {
+        const col = (x - terrain.position.x + p.width / 2) / p.width * p.widthSegments;
+        const row = (z - terrain.position.z + p.height / 2) / p.height * p.heightSegments;
+        if (col < 0 || row < 0 || col >= p.widthSegments || row >= p.heightSegments) return null;
+        const c = Math.floor(col), r = Math.floor(row), u = col - c, v = row - r;
+        const a = r * (p.widthSegments + 1) + c;
+        const b = a + p.widthSegments + 1, d = a + 1, cc = b + 1;
+        const y = u + v <= 1 ? vertices.getY(a) * (1-u-v) + vertices.getY(b)*v + vertices.getY(d)*u :
+          vertices.getY(b)*(1-u) + vertices.getY(cc)*(u+v-1) + vertices.getY(d)*(1-v);
+        return terrain.position.y + y;
+      };
+      let groundIntrusion = -Infinity;
+      for (const s of g.track.samples) {
+        if (s.lift > 0.1) continue; // the deck's ground is deliberately lower
+        for (const side of [-1, 0, 1]) {
+          const h = meshHeight(s.pos.x + s.normal.x*g.track.halfWidth*side, s.pos.z + s.normal.z*g.track.halfWidth*side);
+          if (h != null) groundIntrusion = Math.max(groundIntrusion, h - s.pos.y);
+        }
+      }
       const render = g.pipeline.render;
       g.pipeline.render = () => {};
       try {
@@ -35,10 +56,11 @@ try {
           precision: g.layout.reconstruction?.label ?? (g.layout.geography ? "Spa geographic pilot" : "Legacy procedural circuit"),
           timingId: g.layout.timingId ?? g.layout.id,
           bestSaved: localStorage.getItem(`f1kart:best:${g.layout.timingId ?? g.layout.id}`) != null,
-          terrainVertices: g.terrain.mesh.children[0].geometry.attributes.position.count };
+          terrainVertices: g.terrain.mesh.children[0].geometry.attributes.position.count, groundIntrusion };
       } finally { g.pipeline.render = render; }
     });
     assert(lap.lapMs != null && lap.bestSaved, `${id}: lap/timing failed ${JSON.stringify(lap)}`);
+    assert(lap.groundIntrusion < 0.05, `${id}: rendered ground intrudes ${lap.groundIntrusion.toFixed(3)}m into asphalt`);
     for (const [name, fraction] of [["start", 0.01], ["corner", 0.25]]) {
       await page.evaluate(f => {
         const g = window.__game(), i = Math.floor(g.track.samples.length * f), s = g.track.samples[i];
