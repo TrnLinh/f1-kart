@@ -183,8 +183,9 @@ export function createTerrain(trackData, theme) {
   const cx = (minX + maxX) / 2;
   const cz = (minZ + maxZ) / 2;
   const segs = Math.min(SEG_CAP, Math.round(Math.max(w, h) / CELL));
-  const segsX = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(w / CELL)) : segs;
-  const segsZ = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(h / CELL)) : segs;
+  const displayCell = trackData.layout?.terrainOptions?.displayCellSize ?? CELL;
+  const segsX = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(w / displayCell)) : segs;
+  const segsZ = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(h / displayCell)) : segs;
 
   // Mottled tint on the near field only; the far plane is past the fog and
   // stays flat color (multiplied slightly darker to match the noise average).

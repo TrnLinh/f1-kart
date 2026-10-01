@@ -83,9 +83,9 @@ remain outside this bounded reconstruction.
   overview screenshots in ignored `scratch/monza-2026/` plus JSON report.
 - The first baseline aerial suffered road/ground depth precision at 2,700m.
   The check now uses a 5m camera near plane only overhead; driving retains 0.3m.
-  Coordinator's per-axis <=7m synthetic ground grid and nearest-segment road
-  corridor must also be included, then inspect the integrated aerial. Baseline HUD still
-  shows Spa-specific credits; coordinator's per-track credits hook is required.
+  The integrated per-axis <=7m grid and nearest-segment road corridor pass
+  full-width triangle probes: ground stays at least 0.051m below the asphalt.
+  Runtime credits now identify Monza's own sources.
 - One direct main-scene pits render (not composer's final pass) records 209 calls
   / 1,036,740 triangles high and 170 calls / 646,580 triangles low on the baseline.
   Visible tree counts are 3,300 and 1,700 respectively. These are geometry/draw

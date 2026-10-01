@@ -132,8 +132,10 @@ Local validation on 2 October 2026:
   passes and is **not** a GPU timing, FPS claim or whole-lap worst case.
 - Initial shared-engine road-edge height-query difference <=0.152m. Actual
   rendered triangle sampling gives +0.084m maximum intrusion under the old
-  no-raster engine. The coordinator's updated synthetic-corridor engine must be
-  used for final integration; the checker enforces <0.05m in integrated mode.
+  no-raster engine. Integration uses the updated synthetic corridor and 4m
+  display cells (185,628 vertices). Both outer asphalt edges now stay below the
+  road, with maximum ground difference -0.0222m. Full lap, real keyboard input,
+  pause/reset, live graphics tiers, timing and asset checks pass on port 5199.
 
 Coordinator integration: import `{ circuit as singaporeCircuit }` from
 `./circuits/singapore.js` in `src/track/layouts.js` and spread the export into the

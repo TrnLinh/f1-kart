@@ -86,5 +86,8 @@ The standalone preview was diagnostic and did not exercise the game physics.
 After coordinator integration, run `node scripts/check-silverstone.mjs` with
 `BASE_URL` if needed. It checks an entire fixed-step lap, metric length, Wing
 presence, browser/HTTP errors and produces integrated high/low and aerial views.
-Manual steering/reset/pause and final collision/minimap/timing validation remain
-coordinator integration checks; this worker does not claim those were passed.
+Coordinator integration on port 5199 passes a 129.950s fixed-step lap, keyboard
+acceleration/braking/steering, off-track clamping, reset, pause, tier switching,
+minimap and timing checks without page/asset errors. The rendered terrain stays
+below the road at its centre and both edges. Integrated ground tint is muted
+olive; this does not change the measured numeric terrain.

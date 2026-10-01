@@ -15,7 +15,7 @@ export const circuit = {
   detailScenery: singaporeDetail,
   surfaceDetail: true,
   kerbColors: ['#e54d45', '#e7e8e2'],
-  terrainOptions: { refinement: 2, tint: 0x303843, name: 'Singapore — synthetic urban ground', detailTileSize: 4, bumpScale: 0.022 },
+  terrainOptions: { displayCellSize: 4, tint: 0x303843, name: 'Singapore — synthetic urban ground', detailTileSize: 4, bumpScale: 0.022 },
   theme: {
     name: 'nightcity', sky: 0x080e1d, skyTop: 0x02040b, skyHorizon: 0x18253c,
     fog: 0x111c30, fogDensity: 0.00075, grass: 0x303843,

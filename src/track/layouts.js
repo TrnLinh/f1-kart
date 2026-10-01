@@ -8,8 +8,11 @@ import { circuit as SILVERSTONE } from "./circuits/silverstone.js";
 import { circuit as MONZA } from "./circuits/monza.js";
 import { circuit as INTERLAGOS } from "./circuits/interlagos.js";
 import { circuit as MONACO } from "./circuits/monaco.js";
+import { circuit as SUZUKA } from "./circuits/suzuka.js";
+import { circuit as QATAR } from "./circuits/qatar.js";
+import { circuit as SINGAPORE } from "./circuits/singapore.js";
 
-const CIRCUITS = { silverstone: SILVERSTONE, monza: MONZA, interlagos: INTERLAGOS, monaco: MONACO };
+const CIRCUITS = { silverstone: SILVERSTONE, monza: MONZA, interlagos: INTERLAGOS, monaco: MONACO, suzuka: SUZUKA, singapore: SINGAPORE };
 
 export const TRACKS = [
   {
@@ -184,6 +187,6 @@ export const TRACKS = [
     },
     points: POINTS.interlagos,
   },
-].map(track => CIRCUITS[track.id] ? { ...track, surfaceDetail: true, ...CIRCUITS[track.id] } : track);
+].map(track => CIRCUITS[track.id] ? { ...track, surfaceDetail: true, ...CIRCUITS[track.id] } : track).concat(QATAR);
 
 export const trackById = (id) => TRACKS.find((t) => t.id === id);
