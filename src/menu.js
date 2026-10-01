@@ -1,6 +1,7 @@
 import { TRACKS } from "./track/layouts.js";
 import { loadBest, formatTime } from "./timing.js";
 import { createCarViewer } from "./carViewer.js";
+import { seasonLabel, precisionLabel, escapeHtml } from "./track/metadata.js";
 
 function polylineLength(points) {
   let len = 0;
@@ -82,13 +83,15 @@ export function createMenu(
     const best = loadBest(track.timingId ?? track.id);
     const card = document.createElement("button");
     card.className = "track-card";
+    card.title = precisionLabel(track);
     card.innerHTML = `
       <canvas width="240" height="170"></canvas>
       <div class="track-card-name">${track.flag} ${track.name}</div>
       <div class="track-card-meta">
-        <span>${track.geography ? "2026 · " : ""}${(polylineLength(track.points) / 1000).toFixed(1)} km</span>
+        <span>${seasonLabel(track) ? `${seasonLabel(track)} · ` : ""}${(polylineLength(track.points) / 1000).toFixed(1)} km</span>
         <span class="track-card-best ${best != null ? "has" : ""}">${formatTime(best)}</span>
       </div>
+      <div class="track-card-evidence">${escapeHtml(precisionLabel(track))}</div>
     `;
     const accentCss = `#${track.theme.accent.toString(16).padStart(6, "0")}`;
     card.style.setProperty("--card-accent", accentCss);

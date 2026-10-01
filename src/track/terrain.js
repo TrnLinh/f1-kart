@@ -3,64 +3,72 @@ import { makeNoiseTexture, makeGroundDetailTexture } from "./textures.js";
 import { rasterHeightAt, roadGroundHeight } from "./heightfield.js";
 
 function createRasterTerrain(trackData, theme, field) {
+  const options = trackData.layout.terrainOptions ?? {};
   const baseHeight = rasterHeightAt(field);
   const heightAt = roadGroundHeight(trackData.samples, baseHeight, trackData.halfWidth);
   const { columns, rows, cellSize, minX, minZ } = field;
   const width = (columns - 1) * cellSize, depth = (rows - 1) * cellSize;
   // Refine the displayed mesh to 5m so hillside triangles cannot span the
   // entire verge. This interpolates the original 10m data, not new surveys.
-  const geo = new THREE.PlaneGeometry(width, depth, (columns - 1) * 2, (rows - 1) * 2);
+  const refinement = options.refinement ?? 2;
+  const geo = new THREE.PlaneGeometry(width, depth, (columns - 1) * refinement, (rows - 1) * refinement);
   geo.rotateX(-Math.PI / 2);
   const position = geo.attributes.position;
   const uv = geo.attributes.uv;
   const detailUv = new Float32Array(position.count * 2);
-  const [imageMinX, imageMinZ, imageMaxX, imageMaxZ] = trackData.layout.geography.imagery.bounds;
+  const [imageMinX, imageMinZ, imageMaxX, imageMaxZ] =
+    trackData.layout.geography.imagery?.bounds ?? [minX, minZ, minX + width, minZ + depth];
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i) + minX + width / 2;
     const z = position.getZ(i) + minZ + depth / 2;
     position.setY(i, heightAt(x, z) - 0.15);
     uv.setXY(i, (x - imageMinX) / (imageMaxX - imageMinX),
       1 - (z - imageMinZ) / (imageMaxZ - imageMinZ));
-    detailUv.set([x / 4, z / 4], i * 2);
+    detailUv.set([x / (options.detailTileSize ?? 4), z / (options.detailTileSize ?? 4)], i * 2);
   }
   geo.setAttribute("uv1", new THREE.BufferAttribute(detailUv, 2));
   geo.computeVertexNormals();
-  const texture = typeof document === "undefined" ? null :
-    new THREE.TextureLoader().load(new URL("./data/spa-ortho-2026.jpg", import.meta.url).href);
+  const texture = typeof document === "undefined" || !options.imageryUrl ? null :
+    new THREE.TextureLoader().load(options.imageryUrl);
   if (texture) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
   }
   const mat = new THREE.MeshStandardMaterial({ color: texture ? 0xffffff : theme.grass,
     map: texture, roughness: 1, metalness: 0 });
-  if (texture) {
-    const surfaces = new THREE.TextureLoader().load(new URL("./data/spa-surface-2026.jpg", import.meta.url).href);
+  if (texture && options.surfaceUrl) {
+    const surfaces = new THREE.TextureLoader().load(options.surfaceUrl);
     surfaces.colorSpace = THREE.SRGBColorSpace;
     surfaces.anisotropy = 8;
     mat.bumpMap = makeGroundDetailTexture();
     mat.bumpScale = 0.045;
     mat.userData.textures = [surfaces];
     mat.onBeforeCompile = shader => {
-      shader.uniforms.spaSurfaces = { value: surfaces };
-      shader.vertexShader = "varying vec3 vSpaWorld;\n" + shader.vertexShader;
+      shader.uniforms.groundSurfaces = { value: surfaces };
+      shader.vertexShader = "varying vec3 vGroundWorld;\n" + shader.vertexShader;
       shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>",
-        "#include <begin_vertex>\nvSpaWorld = (modelMatrix * vec4(position, 1.0)).xyz;");
-      shader.fragmentShader = "uniform sampler2D spaSurfaces;\nvarying vec3 vSpaWorld;\n" + shader.fragmentShader;
+        "#include <begin_vertex>\nvGroundWorld = (modelMatrix * vec4(position, 1.0)).xyz;");
+      shader.fragmentShader = "uniform sampler2D groundSurfaces;\nvarying vec3 vGroundWorld;\n" + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
         #include <map_fragment>
-        vec3 surfaceColor = texture2D(spaSurfaces, vMapUv).rgb;
+        vec3 surfaceColor = texture2D(groundSurfaces, vMapUv).rgb;
         float grain = texture2D(bumpMap, vBumpMapUv).r;
         surfaceColor *= 0.7 + 0.45 * grain;
         // Keep the original orthophoto available from an aerial overview.
         // Close to the surface, avoid stretching its baked shadows/roofs.
-        float aerial = smoothstep(180.0, 450.0, cameraPosition.y - vSpaWorld.y);
+        float aerial = smoothstep(180.0, 450.0, cameraPosition.y - vGroundWorld.y);
         diffuseColor.rgb = mix(surfaceColor, diffuseColor.rgb, aerial);
       `);
     };
-    mat.customProgramCacheKey = () => "spa-ground-detail-v1";
+    mat.customProgramCacheKey = () => "geographic-ground-detail-v1";
+  } else if (!texture && typeof document !== "undefined") {
+    mat.map = makeNoiseTexture({ seed: 11, size: 256, floor: 0.86, blotches: 26 });
+    mat.map.repeat.set(width / 24, depth / 24);
+    mat.bumpMap = makeGroundDetailTexture();
+    mat.bumpScale = options.bumpScale ?? 0.04;
   }
   const terrain = new THREE.Mesh(geo, mat);
-  terrain.name = "Spa — measured terrain with detailed ground surfaces";
+  terrain.name = options.name ?? `${trackData.layout.name} — terrain`;
   terrain.position.set(minX + width / 2, 0, minZ + depth / 2);
   terrain.receiveShadow = true;
   const mesh = new THREE.Group();
@@ -91,6 +99,7 @@ const CLAMP_NONE = 13; // …fading smoothly to zero by here
 const CELL = 7; // target inner grid cell size in meters
 const MARGIN = 280; // inner plane extends this far beyond the track bbox
 const SEG_CAP = 280; // inner vertex-count ceiling (cells stay <=~7 m everywhere)
+const METRIC_SEG_CAP = 512;
 const FAR_MARGIN = 2600; // flat far plane reaches past the fog (full at 900 m)
 
 // 1 → 0 smoothstep fade of the corridor clamp between CLAMP_FULL and
@@ -104,10 +113,13 @@ function clampFade(d) {
 }
 
 export function makeGroundHeight(samples) {
-  const src = [];
+  const bins = new Map();
   for (let i = 0; i < samples.length; i += 2) {
     const s = samples[i];
-    src.push({ x: s.pos.x, z: s.pos.z, y: s.pos.y - (s.lift ?? 0) });
+    const p = { x: s.pos.x, z: s.pos.z, y: s.pos.y - (s.lift ?? 0) };
+    const key = `${Math.floor(p.x / NEAR)},${Math.floor(p.z / NEAR)}`;
+    if (!bins.has(key)) bins.set(key, []);
+    bins.get(key).push(p);
   }
   return (x, z) => {
     let wSum = 0;
@@ -115,21 +127,25 @@ export function makeGroundHeight(samples) {
     let wNear = 0;
     let hNear = 0;
     let dMin2 = Infinity;
-    for (const s of src) {
-      const dx = x - s.x;
-      const dz = z - s.z;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < dMin2) dMin2 = d2;
-      if (d2 > NEAR * NEAR) continue;
-      // Squared inverse-distance keeps the local section dominant so real
-      // hillside sections 30-60 m away can't pull the ground above the road.
-      const w = 1 / ((d2 + 25) * (d2 + 25));
-      wSum += w;
-      hSum += w * s.y;
-      if (d2 < CLAMP_NONE * CLAMP_NONE) {
-        const cw = w * clampFade(Math.sqrt(d2));
-        wNear += cw;
-        hNear += cw * s.y;
+    const bx = Math.floor(x / NEAR), bz = Math.floor(z / NEAR);
+    for (let dxBin = -1; dxBin <= 1; dxBin++) {
+      for (let dzBin = -1; dzBin <= 1; dzBin++) {
+        for (const s of bins.get(`${bx + dxBin},${bz + dzBin}`) ?? []) {
+          const dx = x - s.x, dz = z - s.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 > NEAR * NEAR) continue;
+          dMin2 = Math.min(dMin2, d2);
+          // Squared inverse-distance keeps the local road dominant where
+          // neighbouring hillside sections have different elevations.
+          const w = 1 / ((d2 + 25) * (d2 + 25));
+          wSum += w;
+          hSum += w * s.y;
+          if (d2 < CLAMP_NONE * CLAMP_NONE) {
+            const cw = w * clampFade(Math.sqrt(d2));
+            wNear += cw;
+            hNear += cw * s.y;
+          }
+        }
       }
     }
     if (wSum === 0) return 0;
@@ -162,23 +178,38 @@ export function createTerrain(trackData, theme) {
   const h = maxZ - minZ;
   const cx = (minX + maxX) / 2;
   const cz = (minZ + maxZ) / 2;
+  const detailed = Boolean(trackData.layout?.surfaceDetail);
   const segs = Math.min(SEG_CAP, Math.round(Math.max(w, h) / CELL));
+  const segsX = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(w / CELL)) : segs;
+  const segsZ = detailed ? Math.min(METRIC_SEG_CAP, Math.ceil(h / CELL)) : segs;
 
   // Mottled tint on the near field only; the far plane is past the fog and
   // stays flat color (multiplied slightly darker to match the noise average).
   const grassTex =
     typeof document === "undefined"
       ? null
-      : makeNoiseTexture({ seed: 11, size: 128, floor: 0.86, blotches: 26 });
-  const GRASS_TILE = 45; // meters per texture repeat
+      : makeNoiseTexture({ seed: 11, size: detailed ? 256 : 128, floor: 0.86, blotches: 26 });
+  const GRASS_TILE = detailed ? 24 : 45; // meters per texture repeat
   if (grassTex) grassTex.repeat.set(w / GRASS_TILE, h / GRASS_TILE);
-  const mat = new THREE.MeshLambertMaterial({ color: theme.grass, map: grassTex });
+  const GroundMaterial = detailed ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
+  const mat = new GroundMaterial({ color: theme.grass, map: grassTex });
+  if (detailed && grassTex) {
+    mat.bumpMap = makeGroundDetailTexture();
+    mat.bumpScale = trackData.layout.terrainOptions?.bumpScale ?? 0.04;
+    mat.roughness = 1;
+  }
   const farMat = new THREE.MeshLambertMaterial({ color: theme.grass });
   farMat.color.multiplyScalar(0.93);
 
-  const geo = new THREE.PlaneGeometry(w, h, segs, segs);
+  const geo = new THREE.PlaneGeometry(w, h, segsX, segsZ);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
+  if (detailed) {
+    const detailUv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++)
+      detailUv.set([(pos.getX(i) + cx) / 4, (pos.getZ(i) + cz) / 4], i * 2);
+    geo.setAttribute("uv1", new THREE.BufferAttribute(detailUv, 2));
+  }
   // sit slightly below the road so the ribbon never z-fights the ground
   for (let i = 0; i < pos.count; i++)
     pos.setY(i, heightAt(pos.getX(i) + cx, pos.getZ(i) + cz) - 0.08);

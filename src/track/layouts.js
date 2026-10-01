@@ -103,6 +103,18 @@ export const TRACKS = [
     points: SPA_2026.points,
     geography: SPA_2026,
     timingId: SPA_2026.revision,
+    targetSeason: SPA_2026.targetSeason,
+    barrierStyle: "spa",
+    terrainOptions: {
+      imageryUrl: new URL("./data/spa-ortho-2026.jpg", import.meta.url).href,
+      surfaceUrl: new URL("./data/spa-surface-2026.jpg", import.meta.url).href,
+      name: "Spa — measured terrain with detailed ground surfaces",
+    },
+    credits: {
+      label: "SPW · CC BY 4.0",
+      url: "https://geoportail.wallonie.be/catalogue/0757bc5d-d918-47f4-8e70-8600c9286be5.html",
+      attributionUrl: "./track-data-attribution.txt",
+    },
     kerbColors: ["#c42d25", "#e7c331"],
   },
   {

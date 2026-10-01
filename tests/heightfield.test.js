@@ -30,6 +30,15 @@ describe("projected terrain", () => {
     expect(height(50, 18)).toBeCloseTo(50);
     expect(height(50, 100)).toBe(80);
   });
+  it("keeps geographic terrain beneath an elevated bridge deck", () => {
+    const samples = [
+      { pos: { x: 0, y: 16, z: 0 }, lift: 6, groundY: 10 },
+      { pos: { x: 100, y: 26, z: 0 }, lift: 6, groundY: 20 },
+    ];
+    const height = roadGroundHeight(samples, () => 5, 6);
+    expect(height(50, 0)).toBe(15);
+    expect(height(50, 100)).toBe(5);
+  });
 });
 
 describe("Spa geography bake", () => {

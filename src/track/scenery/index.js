@@ -13,12 +13,20 @@ import { hillside } from "./hillside.js";
 
 const THEMES = { parkland, countryside, riviera, funfair, ardennes, desert, nightcity, hillside };
 
-export function addScenery(layout, trackData, terrain) {
+export function addScenery(layout, trackData, terrain, quality = "high") {
   const ctx = createSceneryContext(layout, trackData, terrain);
-  THEMES[layout.theme.name]?.(ctx);
+  ctx.quality = quality;
+  ctx.qualityGroups = [];
+  (layout.detailScenery ?? THEMES[layout.theme.name])?.(ctx);
+  const setQuality = value => {
+    ctx.quality = value;
+    for (const group of ctx.qualityGroups) group.visible = value === "high";
+  };
+  setQuality(quality);
   return {
     group: ctx.group,
     ready: ctx.ready ?? Promise.resolve(),
+    setQuality,
     dispose() { ctx.disposed = true; },
     update(dt) {
       for (const u of ctx.updaters) u(dt);

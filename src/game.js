@@ -40,7 +40,7 @@ export class Game {
     this.terrain = createTerrain(this.track, layout.theme);
     this.scene.add(this.terrain.mesh);
 
-    this.scenery = addScenery(layout, this.track, this.terrain);
+    this.scenery = addScenery(layout, this.track, this.terrain, this.pipeline.quality);
     this.scene.add(this.scenery.group);
 
     const light = {
@@ -167,6 +167,7 @@ export class Game {
   }
 
   setShadowQuality(quality) {
+    this.scenery.setQuality(quality);
     const size = quality === "high" ? 2048 : 1024;
     if (this.sun.shadow.mapSize.x === size) return;
     this.sun.shadow.mapSize.set(size, size);
@@ -333,7 +334,7 @@ export class Game {
       obj.geometry?.dispose?.();
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach((m) => {
-        for (const key of ["map", "bumpMap", "normalMap", "roughnessMap", "alphaMap"])
+        for (const key of ["map", "bumpMap", "normalMap", "roughnessMap", "alphaMap", "emissiveMap"])
           m?.[key]?.dispose?.();
         for (const texture of m?.userData?.textures ?? []) texture.dispose();
         m?.dispose?.();

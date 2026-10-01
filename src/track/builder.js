@@ -16,6 +16,7 @@ const WALL_HEIGHT = 1.0;
 const BRIDGE_RAIL = 1.4; // wall hugs the road on elevated sections
 
 export function buildTrack(layout) {
+  const surfaceDetail = layout.surfaceDetail ?? Boolean(layout.geography);
   const pts = layout.points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
   if (layout.geography) {
     const heights = smoothRoadHeights(pts.map(p => p.y));
@@ -166,25 +167,25 @@ export function buildTrack(layout) {
   const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
   // Road: asphalt noise over the vertex-color shade wobble
-  const tile = roadTile(length, layout.geography ? 4 : 16);
-  const RoadMaterial = layout.geography ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
+  const tile = roadTile(length, surfaceDetail ? 4 : 16);
+  const RoadMaterial = surfaceDetail ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
   const roadMat = new RoadMaterial({
     vertexColors: true,
-    map: makeNoiseTexture({ seed: 7, size: layout.geography ? 256 : 128,
-      floor: 0.78, blotches: layout.geography ? 6 : 10 }),
+    map: makeNoiseTexture({ seed: 7, size: surfaceDetail ? 256 : 128,
+      floor: 0.78, blotches: surfaceDetail ? 6 : 10 }),
   });
-  if (layout.geography) {
+  if (surfaceDetail) {
     roadMat.map.repeat.set(layout.roadWidth / 4, 1);
     roadMat.roughness = 0.94;
   }
-  const asphalt = new THREE.Color(layout.geography ? 0x555658 : 0x474c56);
+  const asphalt = new THREE.Color(surfaceDetail ? 0x555658 : 0x474c56);
   const roadGeo = stripGeometry(
     allIdx,
     true,
     (i) => lateral(i, -halfWidth),
     (i) => lateral(i, halfWidth),
     (i) => {
-      const v = layout.geography ? 1 : 1 + 0.04 * Math.sin(i * 0.13);
+      const v = surfaceDetail ? 1 : 1 + 0.04 * Math.sin(i * 0.13);
       return asphalt.clone().multiplyScalar(v);
     },
     false,
@@ -246,7 +247,7 @@ export function buildTrack(layout) {
   // Walls at the physics boundary, with an accent cap stripe
   const wallColor = new THREE.Color(theme.wall);
   const accent = new THREE.Color(theme.accent);
-  if (layout.geography) addSpaBarriers(group, samples);
+  if (layout.barrierStyle === "spa") addSpaBarriers(group, samples);
   else for (const side of [-1, 1]) {
     const wallGeo = stripGeometry(
       allIdx,

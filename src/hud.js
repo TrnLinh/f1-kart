@@ -1,4 +1,5 @@
 import { formatTime } from "./timing.js";
+import { seasonLabel, creditMarkup } from "./track/metadata.js";
 
 // DOM heads-up display: speed/gear, lap times, sector toasts, start lights,
 // lap banner, and a live minimap.
@@ -8,8 +9,8 @@ export class Hud {
     this.el = document.createElement("div");
     this.el.className = "hud";
     this.el.innerHTML = `
-      <div class="hud-track">${layout.flag} <span>${layout.name}${layout.geography ? " · 2026" : ""}</span></div>
-      ${layout.geography ? '<div class="hud-credit">Terrain &amp; imagery adapted from <a href="https://geoportail.wallonie.be/catalogue/0757bc5d-d918-47f4-8e70-8600c9286be5.html" target="_blank" rel="noopener noreferrer">SPW</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · <a href="./track-data-attribution.txt" target="_blank" rel="noopener noreferrer">Sources</a></div>' : ""}
+      <div class="hud-track">${layout.flag} <span>${layout.name}${seasonLabel(layout) ? ` · ${seasonLabel(layout)}` : ""}</span></div>
+      ${creditMarkup(layout)}
       <canvas class="hud-map" width="200" height="200"></canvas>
       <div class="hud-speed">
         <div class="hud-kmh">0</div>

@@ -45,7 +45,10 @@ export function roadGroundHeight(samples, baseHeight, halfWidth) {
           const distance2 = (x - a.x - vx * t) ** 2 + (z - a.z - vz * t) ** 2;
           if (distance2 < nearest2) {
             nearest2 = distance2;
-            roadY = a.y + (b.y - a.y) * t;
+            const ay = samples[i].groundY ?? a.y - (samples[i].lift ?? 0);
+            const next = samples[(i + 1) % samples.length];
+            const by = next.groundY ?? b.y - (next.lift ?? 0);
+            roadY = ay + (by - ay) * t;
           }
         }
       }
