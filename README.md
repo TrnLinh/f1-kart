@@ -68,6 +68,7 @@ npm run build -- --emptyOutDir false
 npm run dev -- --host 127.0.0.1 --port 5199
 node scripts/check-tracks.mjs
 node scripts/check-spa.mjs
+node scripts/check-track-switching.mjs
 ```
 
 The build flag preserves existing output files. Browser checks need Chrome.
@@ -76,7 +77,9 @@ subset. It validates fixed-step full laps, saved timing, real keyboard controls,
 terrain triangle heights at both asphalt edges, live high→low→high switching,
 and browser/asset errors. Screenshots and reports stay in ignored
 `scratch/tracks-2026-v1/`. These lap times are development checks, not real F1
-performance or GPU benchmarks.
+performance or GPU benchmarks. `check-track-switching.mjs` tracks actual WebGL
+buffer/texture allocations through repeated circuit selections and menu returns,
+checking that completed sessions release their GPU resources.
 
 Useful helpers:
 

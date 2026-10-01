@@ -331,6 +331,10 @@ export class Game {
     this.hud.dispose();
     this.overlay.remove();
     this.scene.traverse((obj) => {
+      // Instance attributes and shadow targets are owned by the object/light,
+      // rather than by its shared geometry or material.
+      if (obj.isInstancedMesh) obj.dispose();
+      obj.shadow?.dispose?.();
       obj.geometry?.dispose?.();
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach((m) => {

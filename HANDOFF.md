@@ -135,6 +135,9 @@ metadata, HUD/menu, consolidated attribution, README and this handoff.
   direct Groups in `ctx.qualityGroups`; `setQuality` must restore original visibility.
 - Physical 4m asphalt detail is opt-in. Per-track source/precision/season metadata
   drives HUD/menu labels, instead of hardcoded Spa credits.
+- Session disposal releases InstancedMesh attributes and light shadow targets in
+  addition to geometry/material textures. Actual WebGL allocation checks verify
+  repeated menu returns do not accumulate these resources.
 - Every scale-changing reconstruction has a separate timing namespace. Old best-lap
   keys remain; Monaco's sea-only follow-up does not need a new road timing key.
 - `sync-track-attribution.mjs` preserves the original Spa/base notice and adds ten
@@ -183,6 +186,7 @@ npm test
 npm run build -- --emptyOutDir false
 node scripts/check-tracks.mjs
 node scripts/check-spa.mjs
+node scripts/check-track-switching.mjs
 ```
 
 `check-tracks.mjs` stops animation and restarts timing before a fixed-step lap;
