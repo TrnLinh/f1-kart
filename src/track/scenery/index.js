@@ -18,6 +18,8 @@ export function addScenery(layout, trackData, terrain) {
   THEMES[layout.theme.name]?.(ctx);
   return {
     group: ctx.group,
+    ready: ctx.ready ?? Promise.resolve(),
+    dispose() { ctx.disposed = true; },
     update(dt) {
       for (const u of ctx.updaters) u(dt);
     },

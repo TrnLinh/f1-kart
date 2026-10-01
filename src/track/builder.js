@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { makeNoiseTexture } from "./textures.js";
+import { smoothRoadHeights } from "./profile.js";
+import { addSpaBarriers } from "./spa-trackside.js";
 
 // Tile length that divides the lap into a whole number of tiles, so the
 // road texture's v coordinate wraps seamlessly at the start line.
@@ -15,7 +17,12 @@ const BRIDGE_RAIL = 1.4; // wall hugs the road on elevated sections
 
 export function buildTrack(layout) {
   const pts = layout.points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  if (layout.geography) {
+    const heights = smoothRoadHeights(pts.map(p => p.y));
+    pts.forEach((p, i) => { p.y = heights[i]; });
+  }
   const curve = new THREE.CatmullRomCurve3(pts, true, "centripetal", 0.5);
+  if (layout.geography) curve.arcLengthDivisions = pts.length * 12;
   const length = curve.getLength();
   const n = Math.ceil(length / SAMPLE_SPACING);
   const spacing = length / n;
@@ -38,6 +45,7 @@ export function buildTrack(layout) {
       dist: i * spacing,
       curvature: 0,
       bound: 0,
+      grade: (next.y - prev.y) / Math.hypot(next.x - prev.x, next.z - prev.z),
     });
   }
 
@@ -158,19 +166,25 @@ export function buildTrack(layout) {
   const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
   // Road: asphalt noise over the vertex-color shade wobble
-  const tile = roadTile(length);
-  const roadMat = new THREE.MeshLambertMaterial({
+  const tile = roadTile(length, layout.geography ? 4 : 16);
+  const RoadMaterial = layout.geography ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
+  const roadMat = new RoadMaterial({
     vertexColors: true,
-    map: makeNoiseTexture({ seed: 7, floor: 0.78, blotches: 10 }),
+    map: makeNoiseTexture({ seed: 7, size: layout.geography ? 256 : 128,
+      floor: 0.78, blotches: layout.geography ? 6 : 10 }),
   });
-  const asphalt = new THREE.Color(0x474c56);
+  if (layout.geography) {
+    roadMat.map.repeat.set(layout.roadWidth / 4, 1);
+    roadMat.roughness = 0.94;
+  }
+  const asphalt = new THREE.Color(layout.geography ? 0x555658 : 0x474c56);
   const roadGeo = stripGeometry(
     allIdx,
     true,
     (i) => lateral(i, -halfWidth),
     (i) => lateral(i, halfWidth),
     (i) => {
-      const v = 1 + 0.04 * Math.sin(i * 0.13);
+      const v = layout.geography ? 1 : 1 + 0.04 * Math.sin(i * 0.13);
       return asphalt.clone().multiplyScalar(v);
     },
     false,
@@ -222,7 +236,7 @@ export function buildTrack(layout) {
         false,
         (i) => lateral(i, side * halfWidth, 0.04),
         (i) => lateral(i, side * (halfWidth + KERB_WIDTH), 0.02),
-        (i, k) => (k % 2 === 0 ? "#e0362c" : "#f6f3ea"),
+        (i, k) => (layout.kerbColors ?? ["#e0362c", "#f6f3ea"])[k % 2],
         true
       );
       group.add(new THREE.Mesh(geo, flatMat));
@@ -232,7 +246,8 @@ export function buildTrack(layout) {
   // Walls at the physics boundary, with an accent cap stripe
   const wallColor = new THREE.Color(theme.wall);
   const accent = new THREE.Color(theme.accent);
-  for (const side of [-1, 1]) {
+  if (layout.geography) addSpaBarriers(group, samples);
+  else for (const side of [-1, 1]) {
     const wallGeo = stripGeometry(
       allIdx,
       true,

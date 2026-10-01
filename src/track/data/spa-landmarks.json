@@ -1,0 +1,27 @@
+{
+  "source": "SPW — Orthophotos 2026 Printemps; CC BY 4.0",
+  "sourceUrl": "https://geoportail.wallonie.be/catalogue/0757bc5d-d918-47f4-8e70-8600c9286be5.html",
+  "imageBoundsEpsg3812": [762725, 625036, 764598, 627684],
+  "imageSize": [1873, 2648],
+  "method": "Roof outlines manually digitized from the 1m/pixel service export; approximate footprints, not surveyed ground footprints. Heights and facade details are visual estimates.",
+  "landmarks": [
+    {
+      "id": "f1-pit-building",
+      "name": "F1 pit building",
+      "kind": "pits",
+      "roofPixels": [[608, 393], [630, 381], [762, 631], [742, 642]],
+      "height": 9,
+      "heightStatus": "estimated",
+      "roofColor": [0.88, 0.89, 0.88, 1]
+    },
+    {
+      "id": "raidillon-grandstand",
+      "name": "Raidillon grandstand",
+      "kind": "grandstand",
+      "roofPixels": [[982, 531], [1029, 463], [1080, 434], [1187, 468], [1184, 482], [1077, 450], [1040, 478], [996, 544]],
+      "height": 15,
+      "heightStatus": "estimated",
+      "roofColor": [0.57, 0.61, 0.63, 1]
+    }
+  ]
+}

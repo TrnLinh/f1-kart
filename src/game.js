@@ -58,6 +58,10 @@ export class Game {
     this.sun.castShadow = true;
     const shadowSize = this.pipeline.quality === "high" ? 2048 : 1024;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
+    if (layout.geography) {
+      this.sun.shadow.normalBias = 0.08;
+      this.sun.shadow.bias = -0.00008;
+    }
     Object.assign(this.sun.shadow.camera, {
       left: -90,
       right: 90,
@@ -84,7 +88,7 @@ export class Game {
     this.chase = new ChaseCamera(this.camera);
 
     this.hud = new Hud(uiRoot, layout, this.track.samples);
-    this.bestMs = loadBest(layout.id);
+    this.bestMs = loadBest(layout.timingId ?? layout.id);
     this.hud.setTimes({ current: 0, last: null, best: this.bestMs });
 
     this.#buildPauseOverlay();
@@ -239,7 +243,8 @@ export class Game {
       }
     }
 
-    this.physics.position.y +=
+    if (this.layout.geography) this.physics.position.y = at.height;
+    else this.physics.position.y +=
       (at.height - this.physics.position.y) * Math.min(1, dt * 12);
 
     // Timing
@@ -259,7 +264,7 @@ export class Game {
           const isBest = this.bestMs == null || ev.time < this.bestMs;
           if (isBest) {
             this.bestMs = ev.time;
-            saveBest(this.layout.id, ev.time);
+            saveBest(this.layout.timingId ?? this.layout.id, ev.time);
           }
           this.hud.lapFlash(ev.time, isBest);
           this.hud.setTimes({
@@ -273,7 +278,15 @@ export class Game {
 
     // Car visuals
     this.car.group.position.copy(this.physics.position);
-    this.car.group.rotation.set(0, this.physics.heading, 0);
+    this.car.group.rotation.order = "YXZ";
+    let pitch = 0;
+    if (this.layout.geography) {
+      const alignment = Math.sin(this.physics.heading) * at.tangent.x +
+        Math.cos(this.physics.heading) * at.tangent.z;
+      const targetPitch = -Math.atan(at.grade * alignment);
+      pitch = THREE.MathUtils.lerp(this.car.group.rotation.x, targetPitch, 1 - Math.exp(-dt * 16));
+    }
+    this.car.group.rotation.set(pitch, this.physics.heading, 0);
     this.car.group.rotation.z =
       this.physics.steerSmooth * Math.min(1, this.physics.speed / 40) * 0.07;
     const roll = (this.physics.forwardSpeed / 0.46) * dt;
@@ -283,7 +296,7 @@ export class Game {
 
     this.sun.position.set(
       this.physics.position.x + 120,
-      200,
+      this.physics.position.y + 200,
       this.physics.position.z + 60
     );
     this.sun.target.position.copy(this.physics.position);
@@ -312,6 +325,7 @@ export class Game {
   }
 
   dispose() {
+    this.scenery.dispose();
     this.input.dispose();
     this.hud.dispose();
     this.overlay.remove();
@@ -319,7 +333,9 @@ export class Game {
       obj.geometry?.dispose?.();
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach((m) => {
-        m?.map?.dispose?.();
+        for (const key of ["map", "bumpMap", "normalMap", "roughnessMap", "alphaMap"])
+          m?.[key]?.dispose?.();
+        for (const texture of m?.userData?.textures ?? []) texture.dispose();
         m?.dispose?.();
       });
     });

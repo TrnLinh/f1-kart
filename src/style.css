@@ -571,3 +571,6 @@ body {
   border-radius: 999px;
   padding: 1px 9px;
 }
+/* Attribution remains readable while driving and links to the source. */
+.hud-credit { position: absolute; top: 78px; left: 24px; font-size: 10px; color: #e6e9e5; pointer-events: auto; text-shadow: 0 1px 3px #000; }
+.hud-credit a { color: inherit; text-underline-offset: 2px; }

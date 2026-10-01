@@ -26,3 +26,11 @@ export function smoothCircular(values, window) {
     return sum / (2 * half + 1);
   });
 }
+
+// Gentle binomial filter for the geographic road's 10m control points.
+// Suppresses terrain-query chatter without flattening the circuit's hills.
+export function smoothRoadHeights(values) {
+  const weights = [1, 4, 6, 4, 1];
+  return values.map((_, i) => weights.reduce((sum, w, k) =>
+    sum + w * values[((i + k - 2) % values.length + values.length) % values.length], 0) / 16);
+}

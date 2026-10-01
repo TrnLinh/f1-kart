@@ -22,7 +22,7 @@ export class TrackLocator {
     let best = this.prev;
     let bestD2 = Infinity;
     for (let k = -WINDOW; k <= WINDOW; k++) {
-      const i = (this.prev + k + N) % N;
+      const i = ((this.prev + k) % N + N) % N;
       const p = this.samples[i].pos;
       const dx = position.x - p.x;
       const dz = position.z - p.z;
@@ -34,18 +34,37 @@ export class TrackLocator {
     }
     this.prev = best;
 
-    const s = this.samples[best];
+    // Project onto the adjacent road segments rather than snapping height
+    // and distance to a 3m sample. Keep the windowed search for crossovers.
+    let segment = best, fraction = 0, distance2 = Infinity;
+    for (const i of [(best - 1 + N) % N, best]) {
+      const a = this.samples[i].pos, b = this.samples[(i + 1) % N].pos;
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const denominator = dx * dx + dz * dz;
+      const t = denominator ? Math.max(0, Math.min(1,
+        ((position.x - a.x) * dx + (position.z - a.z) * dz) / denominator)) : 0;
+      const d2 = (position.x - a.x - dx * t) ** 2 + (position.z - a.z - dz * t) ** 2;
+      if (d2 < distance2) { distance2 = d2; segment = i; fraction = t; }
+    }
+    const s = this.samples[segment], next = this.samples[(segment + 1) % N];
+    const mix = (a, b) => a + (b - a) * fraction;
+    const center = { x: mix(s.pos.x, next.pos.x), y: mix(s.pos.y, next.pos.y), z: mix(s.pos.z, next.pos.z) };
+    const tx = mix(s.tangent.x, next.tangent.x), tz = mix(s.tangent.z, next.tangent.z);
+    const magnitude = Math.hypot(tx, tz) || 1;
+    const tangent = { x: tx / magnitude, y: 0, z: tz / magnitude };
+    const normal = { x: -tangent.z, y: 0, z: tangent.x };
     const lateral =
-      (position.x - s.pos.x) * s.normal.x + (position.z - s.pos.z) * s.normal.z;
+      (position.x - center.x) * normal.x + (position.z - center.z) * normal.z;
 
     return {
       index: best,
-      dist: s.dist,
+      dist: mix(s.dist, segment === N - 1 ? this.length : next.dist) % this.length,
       lateral,
-      height: s.pos.y,
-      tangent: s.tangent,
-      normal: s.normal,
-      center: s.pos,
+      height: center.y,
+      grade: mix(s.grade ?? 0, next.grade ?? 0),
+      tangent,
+      normal,
+      center,
     };
   }
 }

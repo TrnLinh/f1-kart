@@ -48,3 +48,21 @@ export function makeNoiseTexture({ seed = 1, size = 128, floor = 0.82, blotches 
   tex.anisotropy = 4;
   return tex;
 }
+
+// Fine ground grain and short fibres in a 4m tile, independent of the
+// geographic imagery's resolution. Also used as a subtle bump map.
+export function makeGroundDetailTexture() {
+  const texture = makeNoiseTexture({ seed: 2026, size: 512, floor: 0.6, blotches: 16 });
+  const g = texture.image.getContext("2d"), rand = mulberry32(77);
+  for (let i = 0; i < 16000; i++) {
+    const x = rand() * 512, y = rand() * 512;
+    g.strokeStyle = rand() < 0.5 ? "rgba(55,55,55,0.22)" : "rgba(255,255,255,0.3)";
+    g.lineWidth = 0.5 + rand() * 0.8;
+    g.beginPath(); g.moveTo(x, y);
+    g.lineTo(x + (rand() - 0.5) * 3, y - 1 - rand() * 5); g.stroke();
+  }
+  texture.anisotropy = 16;
+  texture.channel = 1;
+  texture.needsUpdate = true;
+  return texture;
+}

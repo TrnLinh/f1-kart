@@ -3,6 +3,7 @@
 // boundary is grass width beyond the kerb before the wall (Monaco is
 // armco-tight like the real street circuit).
 import { POINTS, LIFTS } from "./layoutPoints.js";
+import SPA_2026 from "./data/spa-2026.json";
 
 export const TRACKS = [
   {
@@ -83,13 +84,26 @@ export const TRACKS = [
     boundary: 9,
     theme: {
       name: "ardennes",
-      sky: 0x9fb4c4,
-      grass: 0x3f7d3c,
+      sky: 0x9bbacb,
+      skyTop: 0x7ea9c5,
+      skyHorizon: 0xd0ddd9,
+      grass: 0x64783e,
       wall: 0xe8e6df,
       accent: 0xdd8c1c,
-      fog: 0xb4c3cf,
+      fog: 0xc3d4d0,
+      fogDensity: 0.0008,
+      light: {
+        hemiSky: 0xd5e6ec,
+        hemiGround: 0x777d5a,
+        hemiIntensity: 1.55,
+        sunColor: 0xfff1da,
+        sunIntensity: 1.9,
+      },
     },
-    points: POINTS.spa,
+    points: SPA_2026.points,
+    geography: SPA_2026,
+    timingId: SPA_2026.revision,
+    kerbColors: ["#c42d25", "#e7c331"],
   },
   {
     id: "singapore",

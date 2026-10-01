@@ -3,6 +3,8 @@
 // src/track/layoutPoints.js: equirectangular projection to meters, uniform
 // resample, scale to a game target length, and baked bridge elevation for
 // Suzuka's figure-8 crossover.
+// Spa's 2026 pilot is baked separately by scripts/bake-spa.py; layouts.js
+// loads its geographic data instead of the legacy arcade Spa points below.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { medianFilter3, smoothCircular } from "../src/track/profile.js";

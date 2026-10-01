@@ -79,14 +79,14 @@ export function createMenu(
   const grid = el.querySelector(".menu-grid");
 
   for (const track of TRACKS) {
-    const best = loadBest(track.id);
+    const best = loadBest(track.timingId ?? track.id);
     const card = document.createElement("button");
     card.className = "track-card";
     card.innerHTML = `
       <canvas width="240" height="170"></canvas>
       <div class="track-card-name">${track.flag} ${track.name}</div>
       <div class="track-card-meta">
-        <span>${(polylineLength(track.points) / 1000).toFixed(1)} km</span>
+        <span>${track.geography ? "2026 · " : ""}${(polylineLength(track.points) / 1000).toFixed(1)} km</span>
         <span class="track-card-best ${best != null ? "has" : ""}">${formatTime(best)}</span>
       </div>
     `;

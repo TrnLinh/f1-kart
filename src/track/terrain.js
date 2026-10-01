@@ -1,5 +1,78 @@
 import * as THREE from "three";
-import { makeNoiseTexture } from "./textures.js";
+import { makeNoiseTexture, makeGroundDetailTexture } from "./textures.js";
+import { rasterHeightAt, roadGroundHeight } from "./heightfield.js";
+
+function createRasterTerrain(trackData, theme, field) {
+  const baseHeight = rasterHeightAt(field);
+  const heightAt = roadGroundHeight(trackData.samples, baseHeight, trackData.halfWidth);
+  const { columns, rows, cellSize, minX, minZ } = field;
+  const width = (columns - 1) * cellSize, depth = (rows - 1) * cellSize;
+  // Refine the displayed mesh to 5m so hillside triangles cannot span the
+  // entire verge. This interpolates the original 10m data, not new surveys.
+  const geo = new THREE.PlaneGeometry(width, depth, (columns - 1) * 2, (rows - 1) * 2);
+  geo.rotateX(-Math.PI / 2);
+  const position = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  const detailUv = new Float32Array(position.count * 2);
+  const [imageMinX, imageMinZ, imageMaxX, imageMaxZ] = trackData.layout.geography.imagery.bounds;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) + minX + width / 2;
+    const z = position.getZ(i) + minZ + depth / 2;
+    position.setY(i, heightAt(x, z) - 0.15);
+    uv.setXY(i, (x - imageMinX) / (imageMaxX - imageMinX),
+      1 - (z - imageMinZ) / (imageMaxZ - imageMinZ));
+    detailUv.set([x / 4, z / 4], i * 2);
+  }
+  geo.setAttribute("uv1", new THREE.BufferAttribute(detailUv, 2));
+  geo.computeVertexNormals();
+  const texture = typeof document === "undefined" ? null :
+    new THREE.TextureLoader().load(new URL("./data/spa-ortho-2026.jpg", import.meta.url).href);
+  if (texture) {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+  }
+  const mat = new THREE.MeshStandardMaterial({ color: texture ? 0xffffff : theme.grass,
+    map: texture, roughness: 1, metalness: 0 });
+  if (texture) {
+    const surfaces = new THREE.TextureLoader().load(new URL("./data/spa-surface-2026.jpg", import.meta.url).href);
+    surfaces.colorSpace = THREE.SRGBColorSpace;
+    surfaces.anisotropy = 8;
+    mat.bumpMap = makeGroundDetailTexture();
+    mat.bumpScale = 0.045;
+    mat.userData.textures = [surfaces];
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.spaSurfaces = { value: surfaces };
+      shader.vertexShader = "varying vec3 vSpaWorld;\n" + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>",
+        "#include <begin_vertex>\nvSpaWorld = (modelMatrix * vec4(position, 1.0)).xyz;");
+      shader.fragmentShader = "uniform sampler2D spaSurfaces;\nvarying vec3 vSpaWorld;\n" + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+        #include <map_fragment>
+        vec3 surfaceColor = texture2D(spaSurfaces, vMapUv).rgb;
+        float grain = texture2D(bumpMap, vBumpMapUv).r;
+        surfaceColor *= 0.7 + 0.45 * grain;
+        // Keep the original orthophoto available from an aerial overview.
+        // Close to the surface, avoid stretching its baked shadows/roofs.
+        float aerial = smoothstep(180.0, 450.0, cameraPosition.y - vSpaWorld.y);
+        diffuseColor.rgb = mix(surfaceColor, diffuseColor.rgb, aerial);
+      `);
+    };
+    mat.customProgramCacheKey = () => "spa-ground-detail-v1";
+  }
+  const terrain = new THREE.Mesh(geo, mat);
+  terrain.name = "Spa — measured terrain with detailed ground surfaces";
+  terrain.position.set(minX + width / 2, 0, minZ + depth / 2);
+  terrain.receiveShadow = true;
+  const mesh = new THREE.Group();
+  mesh.add(terrain);
+  // Background below the crop. No invented elevation falloff near the road.
+  const farGeo = new THREE.PlaneGeometry(width + 5200, depth + 5200);
+  farGeo.rotateX(-Math.PI / 2);
+  const far = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: theme.grass, roughness: 1 }));
+  far.position.set(minX + width / 2, Math.min(...field.heights) - 10, minZ + depth / 2);
+  mesh.add(far);
+  return { mesh, heightAt, baseHeight };
+}
 
 // Ground that follows the track: inverse-distance-weighted blend of nearby
 // centerline ground heights (track height minus bridge lift), eased to a
@@ -75,6 +148,8 @@ export function makeGroundHeight(samples) {
 }
 
 export function createTerrain(trackData, theme) {
+  if (trackData.layout?.geography?.terrain)
+    return createRasterTerrain(trackData, theme, trackData.layout.geography.terrain);
   const { samples } = trackData;
   const heightAt = makeGroundHeight(samples);
   const xs = samples.map((s) => s.pos.x);
