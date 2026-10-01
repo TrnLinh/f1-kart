@@ -34,7 +34,9 @@ height API requests. The full cache values/locations and original hashes are in
 
 No confirmed free local high-resolution DTM/imagery package was obtained. A
 105 × 126 ten-metre synthetic grid interpolates the inherited road profile and
-cuts an estimated Port Hercule basin below an estimated sea level. It is displayed
+cuts an estimated Port Hercule basin below an estimated sea level. A separate
+versioned marine asset extends this cutout into open sea without changing the
+original road artifact. It is displayed
 at 2.5m spacing to keep the mesh close to the smooth road; this adds no measurement
 detail. The source geometries, sea level, 8m asphalt width, 1.4m boundary beyond
 asphalt, kerb runs, start line, equal-third sectors and all city dimensions remain
@@ -49,8 +51,8 @@ beams. Tunnel walls sit outside the physics boundary; its ceiling is the deliber
 exception to overhead road clearance. The estimated 171m tunnel endpoints follow
 the historical trace, not surveyed building plans.
 
-Port Hercule has an estimated basin outline, quay walls, 42 original yacht models
-with tapered bows, cabins and decks. Three hundred deterministic pastel city
+Port Hercule now connects to an estimated open Mediterranean coastline, with
+quays, breakwaters and 57 original yachts with curved hulls, cabins and decks. Three hundred deterministic pastel city
 blocks have stone hillside plinths, roof caps, storey cornices, inset windows and
 balconies. The estimated harbour rim has a 24m building setback to keep waterfront
 views open. Raised pedestrian pavement, retaining panels at stacked Mirabeau roads
@@ -83,14 +85,19 @@ it must take the imagery-free terrain branch. Timing uses
 
 ```sh
 node scripts/bake-monaco.mjs
-npx vitest run tests/monaco-geography.test.js
+node scripts/bake-monaco-ocean.mjs
+npx vitest run tests/monaco-geography.test.js tests/monaco-ocean.test.js
 npm run dev -- --host 127.0.0.1 --port 5203
 node scripts/check-monaco.mjs
 ```
 
 The browser check intercepts only `layouts.js` to merge the isolated Monaco export;
 it requires no edits to shared layout files. Set `CHECK_URL` to test another port.
-Screenshots and JSON reports stay in ignored `scratch/monaco-2026-v1/`. Overhead
+Current sea/yacht screenshots and JSON reports stay in ignored
+`scratch/monaco-ocean-v2/`; the original scene screenshots remain in
+`scratch/monaco-2026-v1/`. Optional `CHECK_TERRAIN_SOURCE=/path/to/terrain.js`
+can supply the coordinator material to an isolated older worktree. The integrated
+checker uses the served terrain module by default. Overhead
 screenshots use a 5m near plane for depth precision; the driving near plane remains
 unchanged.
 
@@ -114,3 +121,47 @@ and composer passes; these counters are not a GPU/FPS benchmark). Four tests cov
 projection and retained climb, rectangle clearance edge cases, and every generated
 city footprint plus tunnel/harbour/detail grouping. Steep synthetic walls between
 stacked streets remain visibly approximate; their dimensions are not measurements.
+
+
+## Completed sea and yacht pass
+
+Follow-up owned commit: `da65632`, integrated locally after the original `35a9ddb`.
+The original `monaco-2026.json` remains unchanged. The separate
+`monaco-ocean-2026-v2.json` records its base SHA-256 and road revision, plus the
+estimated coastline and synthetic sea floor. The bake depresses 5,535 seaward
+cells to -8.4 game metres; it adds no bathymetric measurements. Runtime terrain
+still has 208,917 vertices and the original 2.5m display interpolation.
+
+The [official port description](https://www.ports-monaco.com/en/the-ports-of-monaco/port-hercule/)
+was reviewed on 2026-10-02 for factual location/orientation and the 352m main and
+145m lee breakwaters. Source imagery remains in ignored scratch. Google Maps
+navigation was attempted and retained as a reference link; the interactive map
+could not load visually. No Google or port photograph pixels, city data or external
+3D models are distributed. Coastline, orientations, quay widths/heights, berth
+rows, vessel designs and sea level remain original visual estimates.
+
+`monaco-marine.js` adds one world-space procedural water shader with animated
+ripples/glints and view-dependent colour. The basin connects to sea extending
+10km east. The fleet contains 57 yachts: 29 motor, 16 super, three mega and nine
+sailing vessels. Curved hulls have outward normals; cabins, wraparound glazing,
+teak decks, flybridge roofs, masts and sails remain at low graphics. Optional rails,
+radar arches and loungers restore on high graphics. Batched transforms provide
+small bob/roll movements with reused per-frame calculation objects.
+
+Three finger piers, continuous estimated quays, two breakwaters and beacons are
+kept outside every road branch. All 280 actual-size structure footprints receive
+complete road-capsule checks. A regression specifically rejects a long pier whose
+centre is clear but whose extent crosses a returning road. A visually detected
+pier intrusion was corrected before delivery. The tunnel's harbour-side opening
+now faces seaward, while its roof height and 6.2m estimated clearance remain.
+
+Seven Monaco tests pass (four original geography tests and three marine tests).
+The complete lap remains 111.233s over 3321.237m, with 51.429m relief, the original
+`monaco-metric-fallback-2026-v1` namespace and 300 buildings. Rendered terrain
+triangles remain 0.076–0.179m below both asphalt edges. Wave time and yacht matrices
+advance; high→low→high visibility, manual controls and browser/asset checks pass.
+Quay-facing, Rascasse sea, tunnel-seaward, high/low driving and overview screenshots
+were inspected. The marine view's 129 calls / 1,465,073 triangles / 98 geometries /
+23 textures count the complete render pipeline, including shadows/composer;
+these are not an FPS or GPU benchmark. This scene is a stylized geographic
+fallback, with approximate synthetic slopes between stacked streets.

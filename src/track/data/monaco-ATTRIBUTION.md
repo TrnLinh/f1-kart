@@ -83,3 +83,30 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## Open Mediterranean and yacht harbour follow-up
+
+Reviewed 2026-10-02. The official
+[Port Hercule description](https://www.ports-monaco.com/en/the-ports-of-monaco/port-hercule/)
+provided reference position/orientation and 352m main/145m lee breakwater lengths.
+An official reference photograph stays in ignored scratch; no photograph or map
+pixels are distributed. A Google Maps navigation link is retained in the ocean
+JSON, but its interactive map could not be visually loaded during this session.
+No Google imagery, elevation, building or proprietary 3D data is bundled.
+
+`monaco-ocean-2026-v2.json` preserves the original road artifact and adds an
+estimated open coastline plus synthetic sea-floor depression: 5,535 cells at
+-8.4 game metres. This is a visual cutout, not bathymetry. The original shader
+renders animated world-space ripples, glints and view-dependent colour without
+image textures, connecting Port Hercule to open sea extending 10km east.
+
+The 57 original motor, super, mega and sailing yachts have curved hulls, decks,
+cabins, glazing and gentle bob/roll. Rails, radar arches and loungers are graphics
+options. Three wooden finger piers, quay walls, breakwaters and entrance beacons
+use original estimated placements. All shoreline, berth, fleet, architecture,
+width, height, orientation and tidal/sea-level choices remain estimates. Source
+facts do not establish a surveyed or race-day harbour model. All 280 marine
+structure footprints are checked against every road branch. The road coordinates,
+8m width, main climb, original timing namespace, 300 buildings and tunnel ceiling
+remain preserved; the tunnel's harbour-side opening is corrected toward the sea.
