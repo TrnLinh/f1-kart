@@ -94,3 +94,12 @@ circuits. These lap times are development checks, not real F1 performance.
 The baseline build passes with `npm run build -- --emptyOutDir false`; it does
 not include the new circuit until integration. The existing chunk-size advisory
 remains. The isolated browser check is the owned-module rendering validation.
+
+## Width audit follow-up — 2026-10-02
+
+Asphalt now uses 12m, replacing the inherited 11m estimate. The municipal
+[operator's specifications](https://autodromodeinterlagos.prefeitura.sp.gov.br/pistaoficial)
+give a 12–15m range. A uniform minimum corrects the undersized estimate; local
+width variation remains unmeasured. Timing is `interlagos-metric-coarse-v1-width-v2`.
+Integrated actual terrain-edge, keyboard and full-lap checks pass. T1 and T3's
+named connected runoff remain in the [eleven-track audit](width-runoff-audit-2026.md).

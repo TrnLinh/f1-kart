@@ -44,3 +44,9 @@ Reference facts: municipal official circuit description, checked 2026-10-01.
 https://autodromodeinterlagos.prefeitura.sp.gov.br/circuito
 No official artwork is redistributed. Source organisations do not endorse this
 unofficial game. Input hashes and coordinate frame are in interlagos-2026.json.
+
+2026-10-02 width audit: original uniform 11m estimate corrected to the municipal
+operator's published 12m minimum within its 12–15m range:
+https://autodromodeinterlagos.prefeitura.sp.gov.br/pistaoficial
+No operator artwork or local surveyed edge data is bundled. Local widths remain
+unverified; timing uses a separate width-v2 namespace.
