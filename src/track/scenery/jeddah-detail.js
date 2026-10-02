@@ -74,6 +74,7 @@ function siteAt(ctx,distance,side,offset,w,d,kind,sites) {
     if(!landFootprint(x,z,w,d,angle)||!footprintClear(ctx.samples,x,z,w,d,angle,3))continue;
     if(sites.some(p=>Math.hypot(x-p.x,z-p.z)<Math.hypot(w,d)/2+Math.hypot(p.w,p.d)/2+4))continue;
     const group=new THREE.Group();group.name=kind;group.position.set(x,ctx.groundAt(x,z),z);group.rotation.y=angle;
+    group.userData.roadAnchor=s.pos.toArray();
     ctx.group.add(group);sites.push({x,z,w,d,angle,margin:3,kind,estimated:true});return group;
   }
   return null;
@@ -111,26 +112,28 @@ function pits(ctx,high,sites) {
   box(group,roof,[16,.5,32],[133,18.2,0]);
   group.userData.garageBays=31;ctx.group.userData.pitComplex=true;
 }
-function stand(ctx,high,sites,distance,side,length=90) {
+export function jeddahGrandstand(ctx,high,sites,distance,side,length=90) {
   const g=siteAt(ctx,distance,side,48,length+8,32,'Jeddah — estimated roofed grandstand',sites);if(!g)return;
   const steps=[],seatParts=[],supports=[],rails=[];
+  // This frame's local +z is the road normal. Front/lowest is -side*z;
+  // rows, seat backs and rear supports recede together toward +side*z.
   for(let row=0;row<9;row++) {
-    const z=side*(12-row*2.6),h=1.3+row*.9;
+    const z=side*(-12+row*2.6),h=1.3+row*.9;
     steps.push({pos:[0,h-.15,z],scale:[length,.3,2.6]});
     for(let col=0;col<Math.floor(length/.8);col++) {
       if(col%26<2)continue;
       const x=(col-Math.floor(length/.8)/2)*.8;
-      seatParts.push({pos:[x,h+.24,z],scale:[.6,.16,.6]},{pos:[x,h+.52,z-side*.26],scale:[.6,.6,.12]});
+      seatParts.push({pos:[x,h+.24,z],scale:[.6,.16,.6]},{pos:[x,h+.52,z+side*.26],scale:[.6,.6,.12]});
     }
   }
   for(let x=-length/2+4;x<length/2;x+=10) {
-    supports.push({pos:[x,6,-side*13],scale:[.36,12,.36]},{pos:[x,1.4,side*12],scale:[.35,2.8,.35]},
+    supports.push({pos:[x,6,side*13],scale:[.36,12,.36]},{pos:[x,1.4,-side*12],scale:[.35,2.8,.35]},
       {pos:[x,4.5,0],scale:[.3,9,.3]},{pos:[x,12.1,0],scale:[.25,.25,30]});
   }
   for(const z of [-14,14])rails.push({pos:[0,10,z],scale:[length,.2,.2]});
   batch(g,concrete,steps,'Separate terrace risers');batch(g,steel,supports,'Roof and terrace supports');
   batch(g,steel,rails,'Grandstand guard rails');box(g,roof,[length+6,.5,31],[0,12.6,0]);
-  box(g,glow,[length,.3,.25],[0,12.2,side*15.55]);
+  box(g,glow,[length,.3,.25],[0,12.2,-side*15.55]);
   const detail=new THREE.Group();detail.name='Jeddah — individual grandstand seats';detail.userData.jeddahTierDetail=true;batch(detail,seats,seatParts,'Individual seats');g.add(detail);
   detail.visible=ctx.quality!=='low';ctx.qualityGroups?.push(detail);
   ctx.group.userData.grandstands=(ctx.group.userData.grandstands??0)+1;
@@ -249,7 +252,7 @@ export function jeddahDetail(ctx) {
   ctx.group.name='Jeddah — original coastal night reconstruction';const sites=[];
   const high=new THREE.Group();high.name='Jeddah — high graphics facade and fence detail';high.userData.jeddahTierDetail=true;high.visible=ctx.quality!=='low';ctx.group.add(high);ctx.qualityGroups?.push(high);
   waterfront(ctx);pits(ctx,high,sites);
-  stand(ctx,high,sites,70,-1,110);stand(ctx,high,sites,420,-1,75);stand(ctx,high,sites,2900,1,75);stand(ctx,high,sites,5700,1,95);
+  jeddahGrandstand(ctx,high,sites,70,-1,110);jeddahGrandstand(ctx,high,sites,420,-1,75);jeddahGrandstand(ctx,high,sites,2900,1,75);jeddahGrandstand(ctx,high,sites,5700,1,95);
   city(ctx,high,sites);palms(ctx,high,sites);trackside(ctx,high,sites);
   ctx.group.userData.jeddahDetail=true;ctx.group.userData.jeddahFootprints=sites;
 }
