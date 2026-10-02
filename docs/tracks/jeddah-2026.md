@@ -120,3 +120,33 @@ inspect the actual instance matrices, front/back row offsets and supports; high
 and low views were inspected. This corrects the backwards grandstand report.
 The 12m uniform asphalt estimate remains; primary width evidence and T1–T2's
 missing functional escape are recorded in the [eleven-track audit](width-runoff-audit-2026.md).
+
+## Photo/map surroundings follow-up — 2 October 2026
+
+The [marina operator's berthing map and photographs](https://jycmarina.sa/the-marina/)
+show a northern circuit loop beside a marina, finger pontoons and a mixture of
+small yachts and superyacht berths. The operator states 94 berths and capacity for
+yachts up to 120m; this scene adds a compact original interpretation with five
+floating fingers and 50 tapered boat hulls, teak decks, tiered white cabins,
+dark window ribbons and mooring detail. Hulls cross the waterline and the entire
+boat/dock footprints remain on the existing synthetic sea and off every road
+branch. Essential hulls, cabins, pontoons and marker lights persist at low
+quality; small railings/radars/bollards join the existing live quality controls.
+No new dynamic lights are added.
+
+The [operator contact point](https://jycmarina.sa/contact-us/) projects to
+`[-364.508,-1019.752]` in this circuit's frame. Its linked Google place point and
+FAQ entrance coordinate disagree substantially. The exact basin outline and
+clubhouse position therefore remain unverified; this compact marina sits by the
+northern loop within the existing estimated western coastline. No real shoreline
+or clubhouse footprint was inferred from the inconsistent points.
+
+The [circuit operator map/gallery](https://www.jeddahcircuit.com/motorsport)
+still identifies the April 2025 F1 event; the last raced
+[FIA F1 map](https://www.fia.com/system/files/decision-document/2025_saudi_arabian_grand_prix_-_event_notes_-_circuit_map_pit_lane_and_quarantine_zone.pdf)
+is a 27-turn course. This follow-up preserves that F1 route and does not substitute
+the shorter February 2026 Formula E course. Source URLs, coordinates and limits
+are retained in `jeddah-surroundings-reference-2026.json`; reference images/maps
+are kept only in ignored `scratch/jeddah-photo-audit-2026/`. No copyrighted pixels,
+map artwork or downloaded 3D boat is shipped. The original roads, terrain,
+12m width and previously corrected stand facing are unchanged.

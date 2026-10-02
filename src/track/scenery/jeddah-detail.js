@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import geography from '../data/jeddah-2026.json';
+import { addJeddahMarina } from './jeddah-marina.js';
 
 function shoreAt(coast,z) {
   const i=Math.max(0,Math.min(coast.length-2,Math.floor((z-coast[0][1])/40)));
@@ -251,7 +252,7 @@ function trackside(ctx,high,sites) {
 export function jeddahDetail(ctx) {
   ctx.group.name='Jeddah — original coastal night reconstruction';const sites=[];
   const high=new THREE.Group();high.name='Jeddah — high graphics facade and fence detail';high.userData.jeddahTierDetail=true;high.visible=ctx.quality!=='low';ctx.group.add(high);ctx.qualityGroups?.push(high);
-  waterfront(ctx);pits(ctx,high,sites);
+  waterfront(ctx);addJeddahMarina(ctx,{coast:geography.coast.points,waterY:geography.coast.waterY,shoreAt,footprintClear,sites});pits(ctx,high,sites);
   jeddahGrandstand(ctx,high,sites,70,-1,110);jeddahGrandstand(ctx,high,sites,420,-1,75);jeddahGrandstand(ctx,high,sites,2900,1,75);jeddahGrandstand(ctx,high,sites,5700,1,95);
   city(ctx,high,sites);palms(ctx,high,sites);trackside(ctx,high,sites);
   ctx.group.userData.jeddahDetail=true;ctx.group.userData.jeddahFootprints=sites;

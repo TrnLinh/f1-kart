@@ -1,0 +1,13 @@
+{
+  "reviewed": "2026-10-02",
+  "targetSeason": 2026,
+  "sources": [
+    {"url": "https://jycmarina.sa/the-marina/", "type": "marina operator text, photograph and berthing map", "observed": "Northern circuit loop beside a marina with a spine and finger pontoons, small yachts and superyacht berths.", "photoURL": "https://jycmarina.sa/wp-content/smush-webp/2026/09/01-marsa.png.webp", "mapURL": "https://jycmarina.sa/wp-content/smush-webp/2026/09/map-marina.png.webp", "publishedFacts": {"berths": 94, "maximumYachtLengthMetres": 120}},
+    {"url": "https://jycmarina.sa/contact-us/", "type": "operator location", "lonLat": [39.09921111111111,21.648155555555554], "localXZ": [-364.50829825608525,-1019.7519591380842]},
+    {"url": "https://www.jeddahcircuit.com/motorsport", "type": "circuit operator map and photographs", "displayedEvent": "2025-04-18 to 2025-04-20", "mapURL": "https://images.ctfassets.net/5deddylq7ay4/5SIhf33mKdt4RVmhUtKNAo/f5c61287b75f00d933ddc282a0cea83c/Frame__3_.svg"},
+    {"url": "https://www.fia.com/system/files/decision-document/2025_saudi_arabian_grand_prix_-_event_notes_-_circuit_map_pit_lane_and_quarantine_zone.pdf", "type": "FIA last raced F1 course", "date": "2025-04-18", "scope": "27-turn F1 course; not the shorter 2026 Formula E course."}
+  ],
+  "estimatedMarina": {"center": [-364.508,-1100], "derivation": "Compact original floating-dock interpretation in existing synthetic western water near the northern F1 loop. Z rounded toward the northern loop; east dock edge adapts conservatively to the existing estimated coast."},
+  "locationLimits": "Operator footer location, linked Google place point and FAQ entrance coordinates disagree substantially. None is treated as a surveyed basin/building outline. The existing synthetic coast, water datum and original road remain unchanged.",
+  "implementationLimits": "Original compact yacht/dock geometry and estimated occupancy, dimensions and positions. Not 94 actual berths or a race-day boat inventory. No image pixels or map artwork distributed."
+}
