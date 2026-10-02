@@ -30,10 +30,10 @@ function poseAt(ctx,anchor,side,length,depth,offset=50){
   return null;
 }
 function record(ctx,name,p,length,depth){ctx.group.userData.cota.landmarks.push({name,pose:p,length,depth});}
-function box(items,p,x,y,z,w,h,d,color,ground=false){
+function box(items,p,x,y,z,w,h,d,color,ground=false,role=null){
   const q=local(p,x,z);
   items.push({x:q.x,y:(ground?ctxGround(p,q):p.y)+y,z:q.z,w,h,d,
-    angle:Math.atan2(-p.tz,p.tx),color,shape:'box'});
+    angle:Math.atan2(-p.tz,p.tx),color,shape:'box',role});
 }
 // Per-bay foundations are terrain-conforming. p.ground is only an original
 // placement callback; the recorded public pose contains scalar geometry.
@@ -53,6 +53,7 @@ function flush(group,items,name){
   const matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),color=new THREE.Color();
   for(const [key,list]of buckets){const mesh=new THREE.InstancedMesh(geos[list[0].shape],mat,list.length);
     mesh.name=`${name} ${key}`;mesh.castShadow=true;mesh.receiveShadow=true;
+    mesh.userData.cotaRoles=list.map(p=>p.role??null);
     list.forEach((p,i)=>{q.copy(p.quaternion??new THREE.Quaternion().setFromAxisAngle(UP,p.angle??0));
       matrix.compose(p.position??new THREE.Vector3(p.x,p.y,p.z),q,new THREE.Vector3(p.w,p.h,p.d));
       mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(p.color));});
@@ -93,35 +94,102 @@ function pit(ctx,main,detail){
   const apron={...p};const q=local(p,0,29);apron.x=q.x;apron.z=q.z;
   surface(ctx,apron,340,18,0x626465,'COTA visual pit apron');
 }
+// The displayed raster consists of triangles. Near the road blend its height
+// can differ from the continuous ground query, so foundations sample the same
+// grid/diagonal rather than hovering above a lower display triangle.
+function displayedGroundAt(ctx){
+  const field=ctx.layout?.geography?.terrain??geography.terrain,options=ctx.layout?.terrainOptions??{};
+  const refinement=options.refinement??(options.displayCellSize?Math.max(1,Math.ceil(field.cellSize/options.displayCellSize)):2);
+  const cell=field.cellSize/refinement,maxC=(field.columns-1)*refinement,maxR=(field.rows-1)*refinement,cache=new Map();
+  const vertex=(c,r)=>{const key=`${c},${r}`;if(!cache.has(key))cache.set(key,ctx.groundAt(field.minX+c*cell,field.minZ+r*cell)-.15);return cache.get(key);};
+  return(x,z)=>{
+    const cx=THREE.MathUtils.clamp((x-field.minX)/cell,0,maxC),rz=THREE.MathUtils.clamp((z-field.minZ)/cell,0,maxR);
+    const c=Math.min(maxC-1,Math.floor(cx)),r=Math.min(maxR-1,Math.floor(rz)),u=cx-c,v=rz-r;
+    const a=vertex(c,r),b=vertex(c,r+1),d=vertex(c+1,r),e=vertex(c+1,r+1);
+    return u+v<=1?(1-u-v)*a+u*d+v*b:(1-u)*b+(1-v)*d+(u+v-1)*e;
+  };
+}
+// Short local terrace bays follow the hillside. One global maximum across a
+// 250m stand would put the downhill end on giant stilts. Adjacent bays share
+// profile endpoints, so the concrete treads and canopy remain continuous.
 function stand(ctx,anchor,side,length,main,detail){
-  const rows=12,depth=32,p=poseAt(ctx,anchor,side,length,depth,58);if(!p)return;
-  const foundation=[];
-  for(let x=-length/2;x<=length/2;x+=8)for(let z=-depth/2;z<=depth/2;z+=8){const q=local(p,x,z);foundation.push(ctx.groundAt(q.x,q.z));}
-  p.y=Math.max(...foundation)+.25;
-  record(ctx,`${anchor} supported stand`,p,length,depth);p.ground=ctx.groundAt;
+  const rows=12,rise=.78,depth=42,p=poseAt(ctx,anchor,side,length+4,depth,58);if(!p)return;
+  const groundAt=displayedGroundAt(ctx);
+  const divisions=Math.ceil(length/10),profile=[];
+  for(let i=0;i<=divisions;i++){
+    const x=-length/2+i*length/divisions;
+    let base=-Infinity;
+    for(let row=0;row<rows;row++)for(const dz of[-1.1,0,1.1]){
+      const q=local(p,x,side*(-13+row*2.2+dz));
+      base=Math.max(base,groundAt(q.x,q.z)-row*rise);
+    }
+    profile.push({x,y:base+.9});
+  }
+  const baseAt=x=>{
+    const f=THREE.MathUtils.clamp((x+length/2)/length*divisions,0,divisions),i=Math.min(divisions-1,Math.floor(f));
+    return THREE.MathUtils.lerp(profile[i].y,profile[i+1].y,f-i);
+  };
+  p.y=baseAt(0);record(ctx,`${anchor} supported stand`,p,length+4,depth);
+  const terraces={positions:[],indices:[],firstRow:[]},roof={positions:[],indices:[]},fascia={positions:[],indices:[]};
+  const vertex=(x,y,z)=>{const q=local(p,x,z);return[q.x,y,q.z];};
+  const quad=(data,a,b,c,d)=>{const k=data.positions.length/3;data.positions.push(...a,...b,...c,...d);data.indices.push(k,k+1,k+2,k+2,k+1,k+3);return[k,k+1,k+2,k+3];};
   for(let row=0;row<rows;row++){
-    const z=side*(-13+row*2.2),top=1.25+row*.78;
-    box(main,p,0,top-.2,z,length,.4,2.22,C.concrete);
-    for(let x=-length/2+3;x<length/2;x+=14){
-      const q=local(p,x,z),foot=ctx.groundAt(q.x,q.z),height=p.y+top-foot;
-      main.push({x:q.x,y:foot+height/2,z:q.z,w:.35,h:height,d:.4,angle:Math.atan2(-p.tz,p.tx),color:C.steel,shape:'box'});
-      if(row%3===0){const q=local(p,x,z),q2=local(p,x+5,z+side*4);
-        beam(detail,[q.x,p.y+.4,q.z],[q2.x,p.y+top,q2.z],.1,C.steel);}
+    const z=side*(-13+row*2.2),front=z-side*1.1,rear=z+side*1.1;
+    for(let i=0;i<divisions;i++){
+      const a=profile[i],b=profile[i+1],ay=a.y+row*rise,by=b.y+row*rise;
+      const ids=quad(terraces,vertex(a.x,ay,front),vertex(a.x,ay,rear),vertex(b.x,by,front),vertex(b.x,by,rear));
+      if(row===0)terraces.firstRow.push(...ids);
+      quad(terraces,vertex(a.x,ay-.28,rear),vertex(a.x,ay-.28,front),vertex(b.x,by-.28,rear),vertex(b.x,by-.28,front));
+      // Continuous vertical risers; the front foundation reaches the ground.
+      const af=local(p,a.x,front),bf=local(p,b.x,front);
+      const lowerA=row===0?groundAt(af.x,af.z)-.1:ay-rise-.28;
+      const lowerB=row===0?groundAt(bf.x,bf.z)-.1:by-rise-.28;
+      quad(terraces,vertex(a.x,lowerA,front),vertex(a.x,ay,front),vertex(b.x,lowerB,front),vertex(b.x,by,front));
+      if(i===0||i===divisions-1){
+        const edge=i===0?a:b,qf=local(p,edge.x,front),qr=local(p,edge.x,rear),top=edge.y+row*rise;
+        quad(terraces,vertex(edge.x,groundAt(qf.x,qf.z)-.1,front),vertex(edge.x,top,front),
+          vertex(edge.x,groundAt(qr.x,qr.z)-.1,rear),vertex(edge.x,top,rear));
+      }
+      if(row%3===0||row===rows-1){
+        const x=(a.x+b.x)/2,q=local(p,x,z),foot=groundAt(q.x,q.z)-.1,top=baseAt(x)+row*rise-.14;
+        main.push({x:q.x,y:(foot+top)/2,z:q.z,w:.32,h:top-foot,d:.36,angle:Math.atan2(-p.tz,p.tx),color:C.steel,shape:'box',role:{stand:anchor,kind:'terracePost'}});
+      }
     }
     for(let x=-length/2+1;x<length/2-1;x+=.9){
       if(Math.abs(x)%24<1.7)continue;
-      const col=Math.abs(Math.floor(x/12))%3===0?C.red:row%5===0?C.white:C.blue;
-      box(detail,p,x,top+.2,z,.6,.3,.65,col);
-      box(detail,p,x,top+.53,z+side*.3,.6,.42,.12,col);
+      const seatPose={...p,y:baseAt(x)},col=Math.abs(Math.floor(x/12))%3===0?C.red:row%5===0?C.white:C.blue;
+      box(detail,seatPose,x,row*rise+.2,z,.6,.3,.65,col);
+      box(detail,seatPose,x,row*rise+.53,z+side*.3,.6,.42,.12,col);
     }
   }
-  box(main,p,0,14,side*3,length+4,.5,35,C.white);
-  box(main,p,0,14.45,-side*13,length+4,.65,.5,C.red);
-  for(let x=-length/2+3;x<length/2;x+=14){
-    const q=local(p,x,side*15),foot=ctx.groundAt(q.x,q.z),height=p.y+14-foot;
-    main.push({x:q.x,y:foot+height/2,z:q.z,w:.38,h:height,d:.38,angle:Math.atan2(-p.tz,p.tx),color:C.steel,shape:'box'});
+  for(let i=0;i<divisions;i++){
+    const a=profile[i],b=profile[i+1],front=-side*14.5,rear=side*20.5;
+    quad(roof,vertex(a.x,a.y+12.8,front),vertex(a.x,a.y+12.8,rear),vertex(b.x,b.y+12.8,front),vertex(b.x,b.y+12.8,rear));
+    quad(roof,vertex(a.x,a.y+12.4,rear),vertex(a.x,a.y+12.4,front),vertex(b.x,b.y+12.4,rear),vertex(b.x,b.y+12.4,front));
+    quad(fascia,vertex(a.x,a.y+12.15,front),vertex(a.x,a.y+12.8,front),vertex(b.x,b.y+12.15,front),vertex(b.x,b.y+12.8,front));
+    for(const z of[-side*14,side*16])beam(main,vertex(a.x,a.y+12.25,z),vertex(b.x,b.y+12.25,z),.14,C.steel);
   }
-  for(let i=0;i<3;i++)box(main,p,-length/3+i*length/3,8,-side*12,1.8,2.2,.8,C.dark);
+  for(const frame of profile){
+    const framePose={...p,y:frame.y};
+    box(main,framePose,frame.x,12.25,side*3,.38,.35,35,C.steel,false,{stand:anchor,kind:'roofBeam'});
+    for(const z of[-side*14,side*16]){
+      const q=local(p,frame.x,z),foot=groundAt(q.x,q.z)-.1,top=frame.y+12.25;
+      main.push({x:q.x,y:(foot+top)/2,z:q.z,w:.3,h:top-foot,d:.3,angle:Math.atan2(-p.tz,p.tx),color:C.steel,shape:'box',role:{stand:anchor,kind:'roofPost'}});
+    }
+  }
+  const addMesh=(data,color,component)=>{
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));geo.setIndex(data.indices);geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.83,side:THREE.DoubleSide}));
+    mesh.name=`COTA ${anchor} ${component}`;mesh.castShadow=true;mesh.receiveShadow=true;
+    mesh.userData.cotaStand={anchor,component,firstRow:data.firstRow??[]};ctx.group.add(mesh);
+  };
+  addMesh(terraces,C.concrete,'terraces');addMesh(roof,C.white,'canopy');addMesh(fascia,C.red,'canopy fascia');
+  // Speakers hang from real canopy cross beams rather than floating in space.
+  for(const i of[0,Math.floor(divisions/2),divisions]){
+    const frame=profile[i],framePose={...p,y:frame.y},z=-side*12;
+    box(main,framePose,frame.x,10,z,1.2,1.8,.8,C.dark);
+    box(main,framePose,frame.x,11.575,z,.09,1.35,.09,C.steel);
+  }
 }
 function tower(ctx,main,detail){
   const [x,z]=geography.referenceAnchors.tower;

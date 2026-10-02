@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import data from '../src/track/data/cota-2026.json';
 import { circuit } from '../src/track/circuits/cota.js';
 import { rasterHeightAt } from '../src/track/heightfield.js';
+import { createTerrain } from '../src/track/terrain.js';
 import { cotaDetail,footprintClear } from '../src/track/scenery/cota-detail.js';
 function context(){
   const curve=new THREE.CatmullRomCurve3(data.points.map(p=>new THREE.Vector3(...p)),true,'centripetal');
@@ -48,6 +49,72 @@ describe('COTA metric historical trace and licensed measured terrain',()=>{
     ctx.qualityGroups[0].visible=false;
     expect(ctx.group.children.filter(o=>o.isInstancedMesh).length).toBeLessThan(100);
     ctx.qualityGroups[0].visible=true;expect(ctx.qualityGroups[0].visible).toBe(true);
+  });
+  it('grounds the actual terrace meshes and connects every rendered support to concrete or canopy beams',()=>{
+    const ctx=context();
+    const terrain=createTerrain({layout:circuit,samples:ctx.samples,halfWidth:circuit.roadWidth/2},circuit.theme);
+    ctx.groundAt=terrain.heightAt;cotaDetail(ctx);ctx.group.updateMatrixWorld(true);terrain.mesh.updateMatrixWorld(true);
+    const ground=terrain.mesh.children[0],attr=ground.geometry.attributes.position,cols=ground.geometry.parameters.widthSegments+1;
+    const cell=ground.geometry.parameters.width/(cols-1),minX=attr.getX(0)+ground.position.x,minZ=attr.getZ(0)+ground.position.z;
+    // Interpolate the displayed triangles, not the source raster or stored
+    // claimed support heights. This catches gaps in the actual rendered scene.
+    const meshGroundAt=(x,z)=>{
+      const c0=(x-minX)/cell,r0=(z-minZ)/cell,c=Math.floor(c0),r=Math.floor(r0),u=c0-c,v=r0-r;
+      const a=attr.getY(r*cols+c),b=attr.getY((r+1)*cols+c),d=attr.getY(r*cols+c+1),e=attr.getY((r+1)*cols+c+1);
+      return u+v<=1?(1-u-v)*a+u*d+v*b:(1-u)*b+(1-v)*d+(u+v-1)*e;
+    };
+    const supports=[],beams=[],terraces=new Map(),canopies=new Map();
+    ctx.group.traverse(o=>{
+      const part=o.userData.cotaStand;
+      if(part?.component==='terraces')terraces.set(part.anchor,o);
+      if(part?.component==='canopy')canopies.set(part.anchor,o);
+      if(!o.isInstancedMesh)return;
+      o.userData.cotaRoles?.forEach((role,i)=>{
+        if(!role)return;const matrix=new THREE.Matrix4();o.getMatrixAt(i,matrix);matrix.premultiply(o.matrixWorld);
+        const object={...role,matrix};if(role.kind==='roofBeam')beams.push(object);else supports.push(object);
+      });
+    });
+    expect(terraces.size).toBe(5);expect(canopies.size).toBe(5);expect(supports.length).toBeGreaterThan(500);
+    let firstRowMaxGap=-Infinity;
+    for(const mesh of terraces.values())for(const i of mesh.userData.cotaStand.firstRow){
+      const point=new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i).applyMatrix4(mesh.matrixWorld);
+      const gap=point.y-meshGroundAt(point.x,point.z);firstRowMaxGap=Math.max(firstRowMaxGap,gap);
+      expect(gap).toBeGreaterThan(.65);expect(gap).toBeLessThan(3);
+    }
+    const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+    for(const support of supports){
+      const bottom=new THREE.Vector3(0,-.5,0).applyMatrix4(support.matrix),top=new THREE.Vector3(0,.5,0).applyMatrix4(support.matrix);
+      const contact=bottom.y-meshGroundAt(bottom.x,bottom.z);
+      expect(contact).toBeLessThan(.03);expect(contact).toBeGreaterThan(-.4);
+      if(support.kind==='roofPost'){
+        expect(beams.some(beam=>{
+          if(beam.stand!==support.stand)return false;
+          const p=top.clone().applyMatrix4(beam.matrix.clone().invert());
+          return Math.abs(p.x)<=.51&&Math.abs(p.y)<=.51&&Math.abs(p.z)<=.51;
+        })).toBe(true);
+      }else{
+        ray.set(top.clone().addScaledVector(down,-.5),down);
+        const hits=ray.intersectObject(terraces.get(support.stand),false).filter(h=>Math.abs(h.point.y-top.y)<.4);
+        expect(hits.length).toBeGreaterThanOrEqual(2);
+        expect(top.y).toBeGreaterThanOrEqual(Math.min(...hits.map(h=>h.point.y))-.03);
+        expect(top.y).toBeLessThanOrEqual(Math.max(...hits.map(h=>h.point.y))+.03);
+      }
+    }
+    for(const beam of beams){
+      const top=new THREE.Vector3(0,.5,0).applyMatrix4(beam.matrix),canopy=canopies.get(beam.stand);
+      const landmark=ctx.group.userData.cota.landmarks.find(l=>l.name===`${beam.stand} supported stand`),p=landmark.pose;
+      let hits=[];
+      for(const offset of[0,.01,-.01]){
+        ray.set(new THREE.Vector3(top.x+p.tx*offset,top.y+1,top.z+p.tz*offset),down);
+        hits=ray.intersectObject(canopy,false);if(hits.length)break;
+      }
+      expect(hits.length).toBeGreaterThanOrEqual(2);
+      expect(top.y).toBeGreaterThanOrEqual(Math.min(...hits.map(h=>h.point.y))-.04);
+      expect(top.y).toBeLessThanOrEqual(Math.max(...hits.map(h=>h.point.y))+.04);
+    }
+    ctx.qualityGroups[0].visible=false;
+    expect([...terraces.values(),...canopies.values()].every(o=>o.visible&&o.parent===ctx.group)).toBe(true);
+    console.log('COTA actual support contacts',supports.length,'canopy beams',beams.length,'maximum front terrace clearance',firstRowMaxGap);
   });
   it('rejects a footprint with a road branch through its interior',()=>{
     const ctx={isClear:(x,z,m)=>Math.hypot(x,z)>m+2};
