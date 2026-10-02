@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import geography from '../data/silverstone-2026.json';
+import { silverstonePhotoLandmarks, silverstoneParcelContains, silverstoneParcelsOverlap } from './silverstone-photo-landmarks.js';
 
 // Original parametric landmark interpretation, in metres. No aerial images,
 // copied building meshes or claim of surveyed race-day object positions.
@@ -153,6 +154,9 @@ function surface(ctx,pose,length,depth,lateral,color,name) {
     const corners=[[x,z+lateral],[x+w,z+lateral],[x,z+d+lateral],[x+w,z+d+lateral]]
       .map(([a,b])=>localPoint(pose,a,b));
     if(!corners.every(q=>ctx.isClear(q.x,q.z,6))) continue;
+    const centre=localPoint(pose,x+w/2,z+lateral+d/2);
+    const cell={...centre,w,d,angle:Math.atan2(-pose.tz,pose.tx)};
+    if(ctx.group.userData.silverstonePhotoReview?.footprints.some(p=>silverstoneParcelsOverlap(p,cell,3)))continue;
     const k=positions.length/3;
     for(const q of corners) positions.push(q.x,ctx.groundAt(q.x,q.z)+.075,q.z);
     indices.push(k,k+2,k+1,k+1,k+2,k+3);
@@ -171,7 +175,7 @@ function hedges(ctx,main,detail) {
     const off=110+rand()*85,along=(rand()-.5)*80;
     const x=s.pos.x+s.normal.x*off*side+s.tangent.x*along;
     const z=s.pos.z+s.normal.z*off*side+s.tangent.z*along;
-    if(!isClear(x,z,7))continue;
+    if(!isClear(x,z,7)||ctx.group.userData.silverstonePhotoReview?.footprints.some(p=>silverstoneParcelContains(p,x,z,7)))continue;
     const p={x,z,y:groundAt(x,z),tx:1,tz:0,nx:0,nz:1},h=5+rand()*5;
     // Broad deciduous crowns suit the open former airfield; deliberately sparse.
     box(main,p,0,h*.42,0,.55,h*.84,.55,0x74624b);
@@ -193,6 +197,7 @@ export function silverstoneDetail(ctx) {
   for(const [anchor,side,length] of [['hamilton',-1,150],['copse',-1,92],
     ['becketts',-1,120],['stowe',-1,104],['club',-1,105],['brooklands',-1,100]])
     stand(ctx,anchor,side,length,main,detail);
+  silverstonePhotoLandmarks(ctx,high);
   for(const [anchor,side,length,depth] of [['stowe',-1,140,70],['copse',-1,100,45],
     ['becketts',-1,130,40],['club',-1,120,40]]) {
     const p=placedPose(ctx,anchor,side,length,depth,57);

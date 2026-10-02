@@ -101,3 +101,16 @@ Timing is `silverstone-metric-ea2022-v1-width-v2`, retaining earlier records und
 their old key. Integrated actual terrain-edge, keyboard and full-lap checks pass.
 T1 and T18 connected runoff/gravel remain listed in the
 [eleven-track audit](width-runoff-audit-2026.md).
+
+## Photo and map review — 2026-10-02
+
+The [source comparison](silverstone-photo-review-2026.md) adds the missing
+Hilton Garden Inn, its documented 80m glazed bridge to the Wing, and Escapade's
+60 numbered residence units plus The Gallery beside Copse–Maggotts–Becketts.
+Operator photos and 2026 venue/resort maps support names, silhouettes and
+relative ordering; building dimensions, absolute positions and bridge height
+remain estimates. Main silhouettes remain in both quality tiers. Full new
+parcels clear every road branch and retained buildings; piers are grounded
+individually and the bridge retains at least 7.2m road headroom. Five owned
+geometry tests pass and isolated high/low views were inspected after an
+error-free 129.833s lap. Road, terrain, width and timing data are preserved.

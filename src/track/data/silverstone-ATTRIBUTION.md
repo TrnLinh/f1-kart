@@ -27,3 +27,21 @@ published GP-circuit average in the operator's 2021 article:
 https://www.silverstone.co.uk/news/cycle-silverstone-and-set-your-lap-time-beatthetrack
 No article artwork or local surveyed edge data is bundled. Local widths remain
 unverified; timing uses a separate width-v2 namespace.
+
+2026-10-02 photo review: original procedural Hilton Garden Inn, its glazed
+hotel–Wing bridge, Escapade residences and The Gallery use these primary
+references for visual comparison only:
+- 2026 Silverstone venue map, p.2 (British GT visitor map, not surveyed F1 edges):
+  https://www.silverstone.co.uk/sites/default/files/pdf/British%20GT%20Entertainment%20Guide%202026.pdf
+- Hilton exterior/197-room opening article, July 2023:
+  https://stories.hilton.com/releases/hilton-garden-inn-silverstone-debuts-on-the-famous-racetrack
+- Silverstone bridge article, April 2022, documents 80m length:
+  https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre
+- Escapade British GP resort map, February 2026, numbered units 1–60:
+  https://escapade.silverstone.co.uk/sites/default/files/2026-02/Escapade%20Resort%20Map%20British%20Grand%20Prix%202026.pdf
+- Operator residence photographs:
+  https://escapade.silverstone.co.uk/stay
+No photographs, map artwork, logo, font or external model is redistributed.
+Building dimensions, coordinate placement, most facade details and bridge
+width/height are estimates; the 80m bridge length is explicitly sourced.
+See docs/tracks/silverstone-photo-review-2026.md for comparison and validation.
