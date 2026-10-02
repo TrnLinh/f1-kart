@@ -40,3 +40,19 @@ night sky, sand detail, painted runoff and vegetation are visual approximations.
 The high tier adds facade frames, individual seats, palms/scrub, stars and sparse
 illustrative light pools; lamp emission is illustrative, not calibrated lux.
 This reconstruction is not affiliated with Formula 1, the FIA, or the venue.
+
+## Primary photographic/map comparison — 2026-10-02
+
+The [operator's Main Grandstand page and November 2025-path photograph](https://www.lcsc.qa/ticket/main-grandstand-3-day)
+and its [28 September 2023 renovation article/pit-lane photograph](https://qma.lcsc.qa/en/14095/NewsDtls/THE-FINAL-COUNTDOWN%3A-LUSAIL-INTERNATIONAL-CIRCUIT-REVEALS-FIRST-LOOK-AT-EXTENSIVELY-REMODELLED-VENUE)
+inform the original balcony/glazing pit facade. The
+[2025 official media kit hosted by FIA](https://www.fia.com/sites/default/files/media_kit_-_2025_qatar_grand_prix_2.pdf),
+p5/p12, informs the unchanged 402.1m/50-box reference and the broad placement
+of the missing media centre and Turn1 viewing hill. The map is diagrammatic;
+publication dates do not establish a 2026 survey. New cross sections, buildings,
+hill, planting colour, paths and terrain-following foundations are original
+code-native estimates, not measured geometry. Paths follow the feature mesh;
+foundations follow the existing estimated flat ground. No reference photograph,
+map, sponsor artwork, video, architectural asset or texture is redistributed.
+Existing CRS, flat profile, unresolved vertical datum and timing remain intact.
+See `docs/tracks/qatar-photo-review-2026.md` for comparison and limitations.

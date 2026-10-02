@@ -1,6 +1,7 @@
 // Lusail-inspired original geometry. Facility siting, profiles and heights are
 // visual estimates, not surveyed building footprints or 2026 race-day furniture.
 import * as THREE from "three";
+import { footprintClear as rectangleClear, foundation } from "./qatar-foundations.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -23,16 +24,9 @@ function sampleAt(ctx, distance) {
   return ctx.samples.reduce((a, b) => Math.abs(a.dist - distance) < Math.abs(b.dist - distance) ? a : b);
 }
 
-// Check the entire rectangular footprint, including its interior, at a grid
-// tighter than road sample spacing. Center-only checks miss adjacent bends.
-function footprintClear(ctx, x, z, yaw, width, depth, margin = 2) {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const nx = Math.ceil(width / 6), nz = Math.ceil(depth / 6);
-  for (let ix = 0; ix <= nx; ix++) for (let iz = 0; iz <= nz; iz++) {
-    const dx = (ix / nx - 0.5) * width, dz = (iz / nz - 0.5) * depth;
-    if (!ctx.isClear(x + dx*c + dz*s, z - dx*s + dz*c, margin)) return false;
-  }
-  return true;
+// Every sampled road segment is checked against the complete model envelope.
+function footprintClear(ctx,x,z,yaw,width,depth,margin=2){
+  return rectangleClear(ctx,x,z,new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),width/2,depth/2,margin);
 }
 
 function place(ctx, group, sample, side, offset, width, depth) {
@@ -40,8 +34,11 @@ function place(ctx, group, sample, side, offset, width, depth) {
   const z = sample.pos.z + sample.normal.z * offset * side;
   const yaw = Math.atan2(-sample.tangent.z, sample.tangent.x);
   if (!footprintClear(ctx, x, z, yaw, width, depth)) return false;
-  group.position.set(x, ctx.groundAt(x, z), z); group.rotation.y = yaw;
-  group.userData.footprint = { x, z, yaw, width, depth, clearance: 2 };
+  const heights=[];
+  for(let u=-width/2;u<=width/2+.001;u+=width/Math.ceil(width/5))for(let v=-depth/2;v<=depth/2+.001;v+=depth/Math.ceil(depth/5))heights.push(ctx.groundAt(x+Math.cos(yaw)*u+Math.sin(yaw)*v,z-Math.sin(yaw)*u+Math.cos(yaw)*v));
+  group.position.set(x,Math.max(...heights)+.03,z);group.rotation.y=yaw;
+  group.userData.footprint = { x, z, yaw, width, depth, clearance: 2, tangent:[Math.cos(yaw),0,-Math.sin(yaw)],normal:[Math.sin(yaw),0,Math.cos(yaw)],halfLength:width/2,halfDepth:depth/2 };
+  foundation(ctx,group);
   ctx.group.add(group); return true;
 }
 
@@ -81,17 +78,25 @@ function pitComplex(ctx, high, detailBatch, baseBatch) {
   // 402.1m and 50 boxes are operator references. Cross section, placement and
   // facade are estimates; the original building has not been measured here.
   const length = 402.1, bays = 50, pitch = length / bays;
-  box(group, length, 7.1, 29, 0, 3.55, 0);
-  box(group, length, 3.5, 31, 0, 9.2, 0);
-  box(group, length + 3, 0.65, 38, 0, 11.2, -1);
+  box(group,length,5.4,29,0,2.7,0);
+  for(const floor of [0,1]){
+    const base=5.4+floor*4.1;
+    box(group,length,4.05,31,0,base+2.05,0);
+    box(group,length-3,2.9,.2,0,base+2.05,-15.65,glass);
+    box(group,length+1,.35,4.5,0,base+.15,-17.75);
+    box(group,length,1.05,.12,0,base+.8,-19.8,glass);
+    box(group,length,.12,.12,0,base+1.35,-19.85,metal);
+    for(let x=-193;x<=193;x+=24)box(group,.35,4.1,.35,x,base+2.05,-18.7);
+  }
+  box(group,length+3,.65,38,0,13.85,-1);group.userData.hospitalityLevels=2;
   box(group, length, 0.35, 1.4, 0, 7.3, -15.2, maroon);
-  box(group, length - 3, 2.5, 0.2, 0, 9.4, -15.65, glass);
+
   // A stair/media pavilion and the geometric white end caps distinguish the
   // new hospitality building from an undetailed warehouse box.
-  box(group, 22, 12.2, 31, -185, 6.1, 1);
-  box(group, 20, 4.6, 1, -185, 10.9, -16, glass);
-  const endCap = box(group, 24, 0.65, 40, -185, 13.4, -2); endCap.rotation.z = -0.08;
-  if (!place(ctx, group, sampleAt(ctx, -55), 1, 91, length + 6, 42)) return;
+  box(group, 22, 14.7, 31, -185, 7.35, 1);
+  box(group, 20, 4.6, 1, -185, 12.7, -16, glass);
+  const endCap = box(group, 24, 0.65, 40, -185, 15.2, -2); endCap.rotation.z = -0.08;
+  if (!place(ctx, group, sampleAt(ctx, -55), 1, 91, length + 6, 46)) return;
   group.updateMatrixWorld(true);
   for (let bay = 0; bay < bays; bay++) {
     const x = (bay - (bays - 1) / 2) * pitch;
@@ -99,7 +104,7 @@ function pitComplex(ctx, high, detailBatch, baseBatch) {
     transformedBatch(baseBatch, group, [0.38, 6.8, 0.8], [x - pitch/2, 3.4, -15.2], white, "pit-post");
     transformedBatch(baseBatch, group, [6.4, 0.13, 0.22], [x, 4.7, -15.3], lamp, "pit-door-light");
     for (let pane = -2; pane <= 2; pane++) {
-      transformedBatch(detailBatch, group, [0.12, 2.7, 0.25], [x + pane * 1.4, 9.4, -15.9], white, "pit-window-frame");
+      transformedBatch(detailBatch, group, [0.12, 2.7, 0.25], [x + pane * 1.4, 11.5, -15.9], white, "pit-window-frame");
     }
     transformedBatch(detailBatch, group, [6.2, 0.45, 0.24], [x, 5.75, -15.4], maroon, "pit-bay-header");
   }
@@ -136,6 +141,37 @@ function grandstand(ctx, distance, side, length, highBatch) {
   }
 }
 
+function mediaCentre(ctx,high){
+  let group;
+  for(const offset of [165,195,225]){
+    const candidate=new THREE.Group();candidate.name='Lusail estimated media centre behind paddock';
+    if(place(ctx,candidate,sampleAt(ctx,110),1,offset,78,42)){group=candidate;break;}
+  }
+  if(!group)return;group.userData.mediaCentre=true;
+  box(group,72,10.6,34,0,5.3,0);box(group,76,.6,40,0,11.3,-1);
+  for(const z of [-17.15,17.15])for(const y of [3.2,7.8])box(group,68,3.1,.18,0,y,z,glass);
+  box(group,74,.35,3.8,0,5.5,-18.7);
+  for(let x=-33;x<=33;x+=11)box(group,.25,10.4,.3,x,5.2,-17.4,metal);
+  const detail=new THREE.Group();detail.name='Lusail media facade fine frames';
+  for(let x=-31;x<=31;x+=4)for(const y of [3.2,7.8])box(detail,.09,3.1,.14,x,y,-17.3,metal);
+  detail.position.copy(group.position);detail.rotation.copy(group.rotation);high.add(detail);
+}
+function lusailHill(ctx){
+  let g;
+  for(const offset of [155,185,215]){const candidate=new THREE.Group();candidate.name='Lusail estimated planted Turn 1 viewing hill';if(place(ctx,candidate,sampleAt(ctx,390),-1,offset,112,78)){g=candidate;break;}}
+  if(!g)return;g.userData.lusailHill={heightEstimate:7.5,dimensionsEstimated:true};
+  const nx=28,nz=20,pos=[],indices=[],pathIndices=[],colors=[],world=new THREE.Vector3(),green=new THREE.Color(0x537346),sand=new THREE.Color(0xb5a078);
+  g.updateMatrix();
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const x=-56+i/nx*112,z=-39+j/nz*78,r2=(x/54)**2+(z/37)**2,h=7.5*Math.max(0,1-r2)**1.5;
+    world.set(x,0,z).applyMatrix4(g.matrix);pos.push(x,ctx.groundAt(world.x,world.z)-g.position.y+h+.015,z);const c=green.clone().lerp(sand,THREE.MathUtils.smoothstep(r2,.75,1));colors.push(c.r,c.g,c.b);
+  }
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,x=-56+(i+.5)/nx*112,z=-39+(j+.5)/nz*78;const dest=(Math.abs(z)<2&&Math.abs(x)<40)||(Math.abs(x+40)<2.1&&z>0&&z<32)?pathIndices:indices;dest.push(a,c,b,b,c,c+1);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex([...indices,...pathIndices]);geo.addGroup(0,indices.length,0);geo.addGroup(indices.length,pathIndices.length,1);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,[new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),new THREE.MeshStandardMaterial({color:0xc1b399,roughness:1})]);mesh.name='Original grass-and-sand viewing mound with mesh-following paths';mesh.receiveShadow=true;g.add(mesh);
+
+}
+
 function floodlights(ctx, batches, high) {
   for (let distance = 0; distance < ctx.samples.at(-1).dist; distance += 105) {
     const s = sampleAt(ctx, distance);
@@ -144,6 +180,7 @@ function floodlights(ctx, batches, high) {
       const off = nearPits && side === 1 ? 145 : s.bound + 12;
       const x = s.pos.x + s.normal.x * off * side, z = s.pos.z + s.normal.z * off * side;
       if (!footprintClear(ctx, x, z, 0, 8, 8, 2)) continue;
+      if(ctx.group.children.some(o=>{const f=o.userData.footprint;if(!f)return false;const dx=x-f.x,dz=z-f.z,c=Math.cos(f.yaw),si=Math.sin(f.yaw);return Math.abs(dx*c-dz*si)<f.width/2+6&&Math.abs(dx*si+dz*c)<f.depth/2+6;}))continue;
       const y = ctx.groundAt(x, z), yaw = Math.atan2(-s.tangent.z, s.tangent.x);
       batches.add(x, y + 12, z, 0.55, 24, 0.55, 0, metal, "light-pole");
       batches.add(x, y + 23.4, z, 7, 0.38, 1, yaw, metal, "light-crossarm");
@@ -217,11 +254,12 @@ export function qatarDetail(ctx) {
   ctx.group.name = "Lusail original estimated architecture / night circuit setting";
   ctx.group.userData.qatarDetail = true;
   const high=new THREE.Group();high.name="Lusail high-tier seats / facade / light pools";
-  ctx.group.add(high);ctx.qualityGroups.push(high);
+  ctx.group.add(high);ctx.qualityGroups.push(high);high.visible=ctx.quality!=="low";
   const baseBatch=new Batches(ctx.group), highBatch=new Batches(high);
   runoff(ctx);pitComplex(ctx,high,highBatch,baseBatch);
   grandstand(ctx,-210,-1,112,highBatch);grandstand(ctx,-75,-1,112,highBatch);grandstand(ctx,60,-1,112,highBatch);
   grandstand(ctx,610,-1,90,highBatch);grandstand(ctx,1450,-1,78,highBatch);
+  mediaCentre(ctx,high);lusailHill(ctx);
   floodlights(ctx,baseBatch,high);landscaping(ctx,highBatch);
   baseBatch.flush();highBatch.flush();
   // This loop gives the sky a subtle, static field of actual geometry stars.

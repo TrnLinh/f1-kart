@@ -113,3 +113,13 @@ Validated 2026-10-02:
 - Whole-pipeline scene counts at the infield high view: **538 calls**, **260,355
   triangles**, 96 geometries, 23 textures. These include shadow/composer passes
   and are not an FPS/GPU benchmark.
+
+## Primary source/photo follow-up — 2026-10-02
+
+The [photo review](qatar-photo-review-2026.md) adds two estimated hospitality
+balconies/glazing levels above the retained 50 pit bays, the operator-mapped
+media centre behind the paddock, and a planted Turn1 viewing hill. Complete
+segment-capsule clearance, model-envelope tests, terrain-contact foundations
+and floodlight/landmark separation are now checked. Road points, flat source
+terrain, audited 12m width and timing namespace stay unchanged. Primary imagery
+is reference-only and remains outside distributed assets.
