@@ -8,7 +8,64 @@ The user's requested seven original upgrades and three added tracks are integrat
 locally: Monza, Monaco, Silverstone, Suzuka, Singapore, Bahrain, Interlagos, Qatar
 (Lusail), COTA and Jeddah. Spa's completed reconstruction is preserved. Eleven
 circuits are available. Monaco's follow-up animated sea/yacht pass is integrated,
-with 57 vessels, open water, piers, quays and breakwaters. The requested work is complete.
+with 57 vessels, open water, piers, quays and breakwaters. The initial circuit work is complete; the follow-up fixes and audit below are also integrated locally.
+
+## Latest follow-up — widths, runoff, Monaco and grandstands
+
+The user's two audit questions are resolved in
+[width-runoff-audit-2026.md](docs/tracks/width-runoff-audit-2026.md), with primary
+sources, publication years, all eleven effective widths and named runoff gaps.
+This is a checked inventory, not a claim that every real runoff has been rebuilt.
+
+- Silverstone asphalt 13→15m (published average), Interlagos 11→12m (published
+  minimum) and Bahrain 13→14m (historical GP minimum). All use separate `-width-v2`
+  timing IDs; earlier records remain. Other uniform widths remain estimates.
+  COTA 14m already lies within the operator's 42–52ft range. Current exact Monaco
+  and Singapore width ranges remain unknown in this audit.
+- The stylized car's visible transverse envelope is 1.9m, previously 2.361m.
+  Length/height/wheelbase remain. Generic physical wall clearance is 0.95m.
+- Jeddah and Singapore stand rows/seat facing are corrected toward the road.
+  Actual instance transforms are acceptance-tested. COTA stands now use local
+  hillside terrace bays, continuous canopy and foundations/supports checked
+  against actual displayed terrain: 521 post contacts and 78 canopy beams.
+- Monaco has 1,144 apartments and seven identifiable original landmarks: Casino,
+  Hôtel de Paris, Café de Paris, Fairmont, Sainte-Dévote, Hermitage and Palace.
+  Its animated sea and 57 yachts remain. Complete building/support footprints
+  clear every road branch and the reserved refuge.
+- Monaco's estimated tunnel is 338.718m including 240m enclosed core and a final
+  seaward gallery, with 12.2m inner width, 4.8m ceiling and 4.6m rib clearance.
+  Camera clamping follows the road beneath the camera and constrains both height
+  and lateral position. Architectural dimensions remain unmeasured estimates.
+- Nouvelle Chicane has a connected, bounded drivable refuge. `runoff.js` provides
+  polygon queries, road-conforming surface tessellation, terrain carving and
+  oriented vehicle-envelope collision at its outer barriers. Builder wall gaps
+  agree with the footprint on both sides. Building/pavement/palm placement reserves
+  the entire refuge. Escape use invalidates the lap; R reset preserves invalidity;
+  a forward start-line crossing starts a valid next lap. Invalid laps never save best.
+- Other named functional runoff remains unmodeled or decorative behind walls,
+  including Monaco's Sainte Dévote/Mirabeau. The audit documents exact locations
+  and evidence gaps. Spa visuals are not declared missing and remain unchanged.
+
+Final follow-up validation (2026-10-02): 107 tests in 25 files pass; production build
+passes with existing output preserved (JS 2484KB / 839KB gzip, existing Vite chunk
+advisory). All 11 fixed-step laps, saved timing, real keyboard controls, both
+rendered asphalt edges, pause/reset and high→low→high checks pass with zero errors.
+Monaco's final lap remains 111.233s / 3321.237m / 51.429m relief. Dedicated real
+physics checks drive from the road into the refuge, stop inside its outer wall,
+rejoin, prevent nose penetration, reset, reject an invalid saved lap and begin
+an eligible next lap; floor-query mismatch is zero in that drive. Angled tunnel
+camera tests stay within ±5.35m lateral and below the ribs. Repeated circuit/menu
+returns still reach identical actual GPU allocation baselines (2 buffers / 21 textures).
+Spa protected source paths show no diff against 022618a; no files, worktrees,
+branches or Blender objects were deleted, and no remote push occurred.
+
+Current reports and inspected screenshots:
+`scratch/tracks-followup-2026/`, `scratch/monaco-final-2026/`,
+`scratch/monaco-streets-v3/`, `scratch/monaco-city-v3/`, and
+`scratch/track-switching-followup-2026/`. COTA before/after and Jeddah/Singapore
+orientation images are in their retained worktrees. Run
+`node scripts/check-monaco-streets.mjs` against root port 5199 for integrated
+refuge/camera/timing QA. The older sea-pass validation further below is historical.
 
 Read `README.md`, per-circuit `docs/tracks/<id>-2026.md`, and source notices.
 The original pre-track handoff is preserved at
@@ -62,19 +119,23 @@ The coordinator integrates owned commits by cherry-picking; no branch was remove
 | Directory | Branch | Owned deliverable |
 | --- | --- | --- |
 | spa | tracks/spa-complete-2026 | 022618a — protected baseline |
-| silverstone | tracks/silverstone-2026 | 41f7933 |
+| silverstone | tracks/silverstone-2026 | 41f7933 + c14b1a3 — 15m width |
 | monza | tracks/monza-2026 | 8f9fc52 |
-| interlagos | tracks/interlagos-2026 | c67343b |
-| monaco | tracks/monaco-2026 | 35a9ddb + da65632 — sea/yacht follow-up |
+| interlagos | tracks/interlagos-2026 | c67343b + 70fba08 — 12m width |
+| monaco | tracks/monaco-2026 | 35a9ddb + da65632 + ae8c072 + 90fbaeb — integrated city/tunnel/refuge |
+| monaco-city | tracks/monaco-city-detail-2026 | cdc26e7 — city/landmarks |
 | suzuka | tracks/suzuka-2026 | 728a3ec |
 | qatar | tracks/qatar-2026 | c5a8c9a |
-| singapore | tracks/singapore-2026 | 2926a31 |
-| cota | tracks/cota-2026 | 2f307c9 |
-| bahrain | tracks/bahrain-2026 | 5903081 |
-| jeddah | tracks/jeddah-2026 | 234c9d3 |
+| singapore | tracks/singapore-2026 | 2926a31 + e501c81 — stand orientation |
+| cota | tracks/cota-2026 | 2f307c9 + 35ee533 — grounded stands |
+| bahrain | tracks/bahrain-2026 | 5903081 + 97ea3aa — 14m GP width |
+| jeddah | tracks/jeddah-2026 | 234c9d3 + d30ba1e + 909e6b7 — stands/audit |
 
 Worker branches may include shared prerequisite cherry-picks. Cherry-pick only
 new owned commits when continuing, not their whole prerequisite history.
+Monaco now also contains the shared car/runoff prerequisite and the city deliverable;
+its owned runtime follow-up is 90fbaeb (main equivalent 8de0707). Width fixes were
+backported individually to Silverstone, Interlagos and Bahrain.
 Ignored caches/screenshots do not automatically appear in another worktree.
 
 ## Geometry, sources and limits
@@ -90,7 +151,7 @@ are estimates unless a track note explicitly establishes measured evidence.
 | Silverstone | 5890.482 | EA 2019 campaign, nominal 1m source exported at 10m, EPSG:27700/Newlyn. Wing, solar arrays and supported stands. |
 | Monza | 5786.829 | Fingerprint-validated inherited coarse heights; synthetic surroundings. Forest, pits, stands and estimated banking remnant. |
 | Interlagos | 4289.948 | Fingerprint-validated inherited coarse heights; synthetic 20m raster with 5m display cells. Urban hills, pits and stands. |
-| Monaco | 3321.237 | Coarse inherited profile, 51.429m main climb; synthetic 10m terrain with 2.5m display cells. 300 buildings, animated open sea, 57 yachts and tunnel. |
+| Monaco | 3321.237 | Coarse inherited profile, 51.429m main climb; synthetic 10m terrain with 2.5m display cells. 1,144 apartments, seven landmarks, animated sea/57 yachts, concrete tunnel and connected refuge. |
 | Suzuka | 5805.557 | Bounded GSI 10m grid, 98.84% DEM5A/rest DEM10B; source epochs unresolved. Estimated bridge underside clearance 7.824m. |
 | Singapore | 4928.287 | Current post-2023 long-straight topology checked against organiser's 2026 map; coarse heights, synthetic 4m display ground. Night skyline/Flyer. |
 | Bahrain | 5406.039 | Historical requested Sakhir trace, coarse heights; synthetic desert. Tower, garages, stands and palms. |
@@ -197,7 +258,7 @@ high/low driving plus aerial screenshots. Aerial QA alone uses a larger near pla
 Complete-pipeline draw/triangle statistics include shadows/composer and are not FPS.
 Reports/screenshots stay in ignored `scratch/tracks-2026-v1/`.
 
-Final integrated validation, 2026-10-02:
+Initial integrated validation, before the above 2026-10-02 follow-ups:
 
 - `npm test`: **96 tests across 21 files pass**, including Monaco's seven geography/marine tests.
 - Production build passes with existing output preserved. Main JS is 2456KB / 829KB

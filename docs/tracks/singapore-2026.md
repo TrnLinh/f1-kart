@@ -143,3 +143,11 @@ existing Singapore object, retaining its `id/name/country/flag/roadWidth/boundar
 Add the track notice below to the consolidated runtime attribution text. No shared
 file or Spa asset is changed by the Singapore implementation commit. Retain the
 branch and worktree until the user explicitly approves their deletion.
+
+## Grandstand orientation follow-up — 2026-10-02
+
+Actual terraces rise away from the racing road and seats face toward it, verified
+from instance matrices and high/low views. The 9m uniform width remains unverified
+for the current layout: the promoter's 2008 facts give 10–15m for an older circuit.
+T1–T3's connected functional escape remains unmodeled. See the source-linked
+[eleven-track audit](width-runoff-audit-2026.md).

@@ -152,6 +152,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+2026-10-02 width audit: original uniform 13m estimate corrected to the historical
+GP-circuit 14m minimum in the promoter's official 2020 media kit, p10, hosted byFIA:
+https://www.fia.com/sites/default/files/02.12.2020_media_kit_sakhirgp_final_media_kit.pdf
+The source explicitly lists 14–22m for the 5.412km GP layout; Inner/Outer layout
+figures are not substituted. No map/photograph artwork is distributed. Local
+2026 widths remain unverified; timing uses a separate width-v2 namespace.
+
 ---
 
 ## Circuit of the Americas / United States GP (2026 target)
@@ -245,6 +252,12 @@ Reference facts: municipal official circuit description, checked 2026-10-01.
 https://autodromodeinterlagos.prefeitura.sp.gov.br/circuito
 No official artwork is redistributed. Source organisations do not endorse this
 unofficial game. Input hashes and coordinate frame are in interlagos-2026.json.
+
+2026-10-02 width audit: original uniform 11m estimate corrected to the municipal
+operator's published 12m minimum within its 12–15m range:
+https://autodromodeinterlagos.prefeitura.sp.gov.br/pistaoficial
+No operator artwork or local surveyed edge data is bundled. Local widths remain
+unverified; timing uses a separate width-v2 namespace.
 
 ---
 
@@ -373,7 +386,7 @@ synthetic ground below an estimated water level. Display cells are 2.5m through
 interpolation, which does not add survey detail. The terrain/road corridor blend
 is a gameplay adaptation, not surveyed road edges or seawalls. Water outlines,
 quays, yachts, street pavements, retaining walls, balconies, windows, building
-heights/footprints, tunnel endpoints and its 6.2m ceiling clearance are original
+heights/footprints, tunnel endpoints and cross-section are original
 estimates. All scenery is created in project code; no third-party city asset
 licence is implied.
 
@@ -429,8 +442,34 @@ use original estimated placements. All shoreline, berth, fleet, architecture,
 width, height, orientation and tidal/sea-level choices remain estimates. Source
 facts do not establish a surveyed or race-day harbour model. All 280 marine
 structure footprints are checked against every road branch. The road coordinates,
-8m width, main climb, original timing namespace, 300 buildings and tunnel ceiling
-remain preserved; the tunnel's harbour-side opening is corrected toward the sea.
+8m width, main climb and original timing namespace remain preserved. That marine
+pass retained 300 buildings and the previous ceiling; the following city/tunnel
+pass supersedes those scenery components.
+
+## City, tunnel and functional refuge follow-up
+
+Reviewed 2026-10-02. `monaco-landmarks-2026-v3.json` records the primary reference
+URLs and original approximate anchors for Casino de Monte-Carlo, Hôtel de Paris,
+Café de Paris, Fairmont, Sainte-Dévote Church, Hermitage and Prince's Palace.
+Official hotel/casino/church/palace photographs and press kits are reference only;
+no photo pixels, building plans or proprietary models are bundled. All landmark
+meshes and the facade DataTexture atlas are original project code. The current
+city has 1,144 apartments; its cadastral positions, facades and heights are estimates.
+
+`monaco-streets-2026-v3.json` records original estimated tunnel/refuge dimensions.
+Reference orientation and named refuge evidence:
+- FIA 2026 Monaco Doc7, circuit/emergency maps, pp2/4:
+  https://www.fia.com/system/files/decision-document/2026_monaco_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf
+- Official 2024 Monaco media kit, map p16:
+  https://www.fia.com/sites/default/files/f1_gp_mco_2024_official_media_kit_gb.pdf
+- Fairmont official architecture photographs:
+  https://www.fairmont.com/en/hotels/monte-carlo/fairmont-monte-carlo.html
+No FIA/F1 map artwork or hotel photograph pixels are distributed. The tunnel is
+an estimated 338.718m sweep with 240m enclosed core, 12.2m inner width, 4.8m
+ceiling and 4.6m rib clearance. These are unmeasured visual estimates. The bounded
+Nouvelle Chicane refuge follows original estimated footprints, joins the retained
+road heights and supplies matching graphics/physics surfaces. It invalidates
+shortcut laps. This is not an exact FIA race-day safety or rejoin reconstruction.
 
 ---
 
@@ -554,6 +593,12 @@ geometry. No aerial imagery or source artwork is redistributed. The 2026 season
 is a target, with older terrain and unverified road edges. The full MIT licence
 is preserved in the Spa/base source notice above. Implementation and evidence:
 docs/tracks/silverstone-2026.md.
+
+2026-10-02 width audit: original uniform 13m estimate corrected to 15m, the
+published GP-circuit average in the operator's 2021 article:
+https://www.silverstone.co.uk/news/cycle-silverstone-and-set-your-lap-time-beatthetrack
+No article artwork or local surveyed edge data is bundled. Local widths remain
+unverified; timing uses a separate width-v2 namespace.
 
 ---
 

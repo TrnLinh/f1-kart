@@ -16,7 +16,7 @@ Lengths below are the rendered spline lengths, rounded to 0.1 km.
 | Circuit | Rendered length | Setting and terrain |
 | --- | --- | --- |
 | 🇮🇹 [Monza](docs/tracks/monza-2026.md) | 5.8 km | Park forest, pits, stands and estimated historic banking; coarse road heights |
-| 🇲🇨 [Monaco](docs/tracks/monaco-2026.md) | 3.3 km | 300 buildings, tunnel, animated Mediterranean water and 57 yachts; coarse heights and synthetic ground |
+| 🇲🇨 [Monaco](docs/tracks/monaco-2026.md) | 3.3 km | 1,144 apartments, seven landmarks, curved tunnel and connected escape refuge; animated Mediterranean and 57 yachts |
 | 🇬🇧 [Silverstone](docs/tracks/silverstone-2026.md) | 5.9 km | Wing, garage bays and stands; 2019 Environment Agency terrain |
 | 🇯🇵 [Suzuka](docs/tracks/suzuka-2026.md) | 5.8 km | Working overpass, pits, stands and Circuit Wheel; GSI terrain |
 | 🇧🇪 Spa-Francorchamps | 7.0 km | Wallonia terrain, licensed 2026 imagery, mixed forest and detailed Blender landmarks |
@@ -30,6 +30,13 @@ Lengths below are the rendered spline lengths, rounded to 0.1 km.
 Track notes record source dates, licences, coordinate frames, assumptions and
 2026 event/layout verification. Scenery footprints, building details, road widths,
 kerbs, barriers, decorative pit lanes and timing lines remain approximate.
+
+The [width and runoff audit](docs/tracks/width-runoff-audit-2026.md) compares all
+eleven layouts with primary sources. Silverstone uses its published 15m average;
+Interlagos and Bahrain use the published 12m and 14m minimums. Local widths still
+vary in reality. Several named escape/gravel areas remain visual or unmodeled;
+Monaco's Nouvelle Chicane refuge is connected to the driving surface and invalidates
+laps used as shortcuts. The stylized car's transverse envelope is now 1.9m.
 
 ## Running
 
@@ -69,6 +76,7 @@ npm run dev -- --host 127.0.0.1 --port 5199
 node scripts/check-tracks.mjs
 node scripts/check-spa.mjs
 node scripts/check-track-switching.mjs
+node scripts/check-monaco-streets.mjs
 ```
 
 The build flag preserves existing output files. Browser checks need Chrome.
@@ -80,6 +88,9 @@ and browser/asset errors. Screenshots and reports stay in ignored
 performance or GPU benchmarks. `check-track-switching.mjs` tracks actual WebGL
 buffer/texture allocations through repeated circuit selections and menu returns,
 checking that completed sessions release their GPU resources.
+`check-monaco-streets.mjs` checks actual escape driving, outer barrier clearance,
+rejoining, reset, invalid-lap rejection and tunnel camera clearance. Reports and
+feature screenshots remain in `scratch/monaco-streets-v3/`.
 
 Useful helpers:
 

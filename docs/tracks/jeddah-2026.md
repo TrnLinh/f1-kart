@@ -112,3 +112,11 @@ the pinned raw source and licence for offline reproducibility. Shared files,
 Spa, tracked caches, the active Blender scene, branches and worktrees have
 been preserved. No push/publication occurred. The Jeddah branch/worktree is
 retained after integration.
+
+## Grandstand orientation follow-up — 2026-10-02
+
+Terrace rows and seat facing now point toward the racing road. Acceptance tests
+inspect the actual instance matrices, front/back row offsets and supports; high
+and low views were inspected. This corrects the backwards grandstand report.
+The 12m uniform asphalt estimate remains; primary width evidence and T1–T2's
+missing functional escape are recorded in the [eleven-track audit](width-runoff-audit-2026.md).
