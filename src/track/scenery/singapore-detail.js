@@ -2,6 +2,7 @@
 // no commercial city mesh, aerial imagery, map artwork or texture is embedded.
 import * as THREE from 'three';
 import data from '../data/singapore-2026.json';
+import { addSingaporeBayfront } from './singapore-bayfront.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 function batches(parent) {
@@ -154,6 +155,8 @@ export function singaporeDetail(ctx) {
   let rotation=0;
   ctx.updaters.push(dt=>{rotation+=dt*0.0032;spinning.rotation.z=rotation;for(let i=0;i<28;i++){const angle=i/28*Math.PI*2;matrix.makeRotationZ(-rotation);matrix.setPosition(Math.cos(angle)*75,Math.sin(angle)*75,0);capsules.setMatrixAt(i,matrix);}capsules.instanceMatrix.needsUpdate=true;});
 
+  const bayfront=addSingaporeBayfront(ctx,core,high);
+
   const mbs=landmarks['Marina Bay Sands'], base=ctx.groundAt(mbs.x,mbs.z), mbsAngle=-0.43;
   const [vx,vz]=rotatePoint(94,0,mbsAngle);
   for(let i=-1;i<=1;i++) {
@@ -240,5 +243,5 @@ export function singaporeDetail(ctx) {
   high.add(lineMesh(fronds,0x306956));
   a.finish();b.finish();
   core.userData.zeroAdditionalDynamicLights=true;
-  core.userData.landmarkCount=data.landmarks.length;
+  core.userData.landmarkCount=data.landmarks.length+bayfront.length;
 }

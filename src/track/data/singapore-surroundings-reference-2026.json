@@ -1,0 +1,18 @@
+{
+  "reviewed": "2026-10-02",
+  "targetSeason": 2026,
+  "sources": [
+    {"url": "https://www.safdiearchitects.com/projects/marina-bay-sands-artscience-museum", "type": "architect project text and photograph", "observed": "Ten gallery halls in an asymmetric white lotus form above the waterfront promenade and lily pond, supported by a steel diagrid and ten columns; open oculus.", "photoURL": "https://safdie-production.imgix.net/e4dd7eef-d468-4389-8aff-3101f033b639/00_1_MBS-ASM_book_129b_mod_16x9.jpg"},
+    {"url": "https://www.marinabaysands.com/museum/about-us.html", "type": "museum operator", "observed": "Lotus-inspired form; each frond contains a gallery and skylights; roof collects rainwater through the atrium."},
+    {"url": "https://a61.com.sg/projects/helix-bridge", "type": "project architect text and photographs", "observed": "Curved inner/outer steel helices around pedestrian deck; glass canopy and illuminated structure.", "photoURL": "https://a61.com.sg/assets/img/site_images/project-helix-bridge-3.jpg"},
+    {"url": "https://www.roots.gov.sg/places/places-landing/Places/landmarks/jubilee-walk/helix-bridge", "type": "National Heritage Board", "referenceLengthMetres": 280, "observed": "2010 link between Bayfront and Marina Centre; four viewing platforms."},
+    {"url": "https://singaporegp.sg/en/event-info/eventguide/general/circuit-park-map/", "type": "2026 race organiser", "date": "2026-09-15", "mapDate": "2026-09-10", "mapURL": "https://storage.singaporegp.sg/web/2026/circuit-park-map/circuit-park-map-08.jpg", "observed": "19-turn course and current Raffles Avenue straight; ArtScience Museum and Helix adjacent to Gate 8 and the Bayfront sector.", "limitation": "Map explicitly not drawn to scale; reference only, no digitised metric geometry."}
+  ],
+  "estimatedAnchors": {
+    "museum": {"lonLat": [103.8593,1.2863], "localXZ": [149.5218250030921,483.75431999346984]},
+    "helixNorth": {"lonLat": [103.86108,1.28913], "localXZ": [347.61753668946767,170.825411089485]},
+    "helixSouth": {"lonLat": [103.8599,1.2871], "localXZ": [216.295,395.294]}
+  },
+  "coordinateLimits": "Author-estimated WGS84 anchors transformed by the same SVY21 constants and origin as the historical road. No measured building footprint, bridge endpoints, alignment, height or Singapore Height Datum supplied. Bridge path and museum dimensions are original compact interpretations.",
+  "licenceScope": "Original code geometry only. Primary photographs/maps viewed as reference in ignored scratch; no pixels, artwork, downloaded mesh or city database redistributed."
+}

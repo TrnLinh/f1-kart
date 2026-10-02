@@ -151,3 +151,45 @@ from instance matrices and high/low views. The 9m uniform width remains unverifi
 for the current layout: the promoter's 2008 facts give 10–15m for an older circuit.
 T1–T3's connected functional escape remains unmodeled. See the source-linked
 [eleven-track audit](width-runoff-audit-2026.md).
+
+## Photo-led bayfront follow-up — 2 October 2026
+
+The [2026 organiser map](https://singaporegp.sg/en/event-info/eventguide/general/circuit-park-map/)
+was inspected again, including its 10 September notice and explicit statement
+that it is not drawn to scale. The current 19-turn Raffles Avenue straight is
+retained. The map locates the ArtScience Museum and Helix beside Gate 8/Bayfront;
+it supports their broad relationship, not surveyed metric footprints or widths.
+
+The missing **ArtScience Museum** now has an original asymmetric ten-frond white
+shell, picture windows, central open oculus, lily-pond ring and ten supports.
+The [architect's project and photograph](https://www.safdiearchitects.com/projects/marina-bay-sands-artscience-museum)
+establish the ten gallery halls, steel diagrid/columns and waterfront relationship;
+the [operator](https://www.marinabaysands.com/museum/about-us.html) confirms the
+lotus form and rainwater collection through the atrium. Small panel seams and
+support lattice live in the existing high group; the full silhouette remains low.
+
+The missing **Helix Bridge** now has an original curved pedestrian deck, opposite
+inner/outer steel spirals, four viewing platforms and grounded supports. Small
+braces, glass canopies and emissive marker fittings interpret the
+[project architect's photographs and description](https://a61.com.sg/projects/helix-bridge).
+The [National Heritage Board](https://www.roots.gov.sg/places/places-landing/Places/landmarks/jubilee-walk/helix-bridge)
+gives its 280m headline length. This original curved model is approximately 280m;
+its anchor locations, bend, deck elevation and all other dimensions remain
+estimates. It creates no road crossing or driveable shortcut. No dynamic light
+is added and all essential bridge geometry persists at low graphics.
+
+New author-estimated geographic points use the **same SVY21 origin** as the road.
+Source/date/coordinate limits are in `singapore-surroundings-reference-2026.json`.
+Architect photos and organiser map are viewed only from ignored
+`scratch/singapore-photo-audit-2026/`; no photo pixels, artwork, mesh or city
+mapping database is shipped. The inherited height cache, road, prior stand-facing
+fix and root-owned width/terrain work remain intact.
+
+Dedicated bayfront tests verify projected anchor consistency and **actual world
+vertices** clear every road sample, rather than trusting a placement record.
+`node scripts/check-singapore-bayfront.mjs` captures high/low bayfront views and
+checks landmark retention/restoration. Set `SINGAPORE_BAYFRONT_INTEGRATED=1` and
+`TRACK_CHECK_URL=http://127.0.0.1:5199` for the integrated root. The isolated worker
+uses the earlier shared terrain engine, whose known +0.084m road triangle intrusion
+is unrelated to this scenery-only change; the coordinator's current terrain and
+complete edge checks remain required for integration.
