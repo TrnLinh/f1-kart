@@ -44,8 +44,11 @@ Origin: E=451028.697477m, N=2879293.531590m, H=6.4m (relative datum subtraction)
 Axes: `[easting-E0, height-H0, N0-northing]`; one unit equals one metre. The
 vertical datum is explicitly unknown. There are 676 controls at ~8m spacing.
 Projected source polyline: 5408.721m; rendered spline: 5406.039m. The rendered
-height range is 21.069m. Road width stays estimated at 13m, with existing
-approximate runoff boundaries; timing ID becomes `bahrain-2026-metric-v1`.
+height range is 21.069m. The 2026-10-02 width audit corrects asphalt from 13m
+to the historical GP minimum of 14m, with approximate runoff boundaries and
+timing ID `bahrain-2026-metric-v1-width-v2`. The promoter's [2020 media kit, p10](https://www.fia.com/sites/default/files/02.12.2020_media_kit_sakhirgp_final_media_kit.pdf)
+publishes 14–22m for the 5.412km GP circuit. This uniform minimum is a bounded
+approximation; local widths and T4's connected gravel remain unmodeled.
 
 Surrounding ground is the shared road-derived synthetic terrain with continuous
 road-corridor blending. Its approximately 7m display grid and metre-based sand

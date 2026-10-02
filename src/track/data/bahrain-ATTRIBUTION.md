@@ -64,3 +64,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+2026-10-02 width audit: original uniform 13m estimate corrected to the historical
+GP-circuit 14m minimum in the promoter's official 2020 media kit, p10, hosted byFIA:
+https://www.fia.com/sites/default/files/02.12.2020_media_kit_sakhirgp_final_media_kit.pdf
+The source explicitly lists 14–22m for the 5.412km GP layout; Inner/Outer layout
+figures are not substituted. No map/photograph artwork is distributed. Local
+2026 widths remain unverified; timing uses a separate width-v2 namespace.

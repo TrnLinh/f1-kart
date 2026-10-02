@@ -3,9 +3,10 @@ import { bahrainDetail } from '../scenery/bahrain-detail.js';
 
 export const circuit = {
   targetSeason: 2026,
+  roadWidth: 14, // GP minimum in the promoter's 2020 official 14–22m range
   points: geography.points,
   geography,
-  timingId: geography.revision,
+  timingId: `${geography.revision}-width-v2`,
   surfaceDetail: true,
   reconstruction: {
     label: 'Historical Sakhir GP · metric trace · estimated desert scenery',
