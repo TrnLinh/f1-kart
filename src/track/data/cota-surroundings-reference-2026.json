@@ -1,0 +1,11 @@
+{
+  "reviewed": "2026-10-02",
+  "targetSeason": 2026,
+  "sources": [
+    {"url": "https://www.mirorivera.com/austin360-amphitheater", "type": "architect project text and photographs", "observed": "Red fan seating with radial aisles at the stage beneath the observation tower; Grand Plaza lawn and concessions.", "photo": "https://images.squarespace-cdn.com/content/v1/5ae216c93917ee64bf43a95a/1527096112608-TLHK3VK6HYTDE7TQDEZ1/14_Grand%2BPlaza.jpg"},
+    {"url": "https://circuitoftheamericas.com/blog/2024/2/20/all-about-the-cota-tower/", "type": "operator", "observed": "251ft tower near Turns 16–18; amphitheatre directly beneath."},
+    {"url": "https://circuitoftheamericas.com/event/f1/map/", "type": "operator venue map", "mapDate": "2025-10-17 to 2025-10-19", "limitation": "Page reviewed in 2026 still serves 2025 map. Does not establish 2026 race-day geometry."}
+  ],
+  "implementation": "Original procedural fan terraces, red chairs, radial aisle gaps and stage alignment. Each patch follows displayed measured terrain and is conservatively clipped to all road branches.",
+  "limits": "Dimensions, coordinates, compact seat inventory and appearance are estimates. No copied photo pixels/map artwork/building mesh is bundled; road and measured terrain unchanged."
+}

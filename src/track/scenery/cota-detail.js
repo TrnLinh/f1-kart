@@ -228,16 +228,64 @@ function tower(ctx,main,detail){
     for(let i=0;i<=30;i++){
       const u=i/30;
       let xx,yy,zz;
-      if(u<.55){const t=u/.55;xx=33+10*Math.sin(t*Math.PI/2);yy=76.5*(1-t);zz=across*.44;}
-      else{const t=(u-.55)/.45;xx=43-87*t;yy=5.5+8*Math.sin(t*Math.PI/2);zz=across*(.44+2.3*t);}
+      if(u<.55){const t=u/.55;xx=33+10*Math.sin(t*Math.PI/2);yy=76.5-(76.5-14)*t;zz=across*.44;}
+      else{const t=(u-.55)/.45;xx=43-87*t;yy=14+1.5*Math.sin(t*Math.PI);zz=across*(.44+2.3*t);}
       path.push(world(xx,yy,zz));
     }
     for(let i=0;i<path.length-1;i++)beam(main,path[i],path[i+1],.105,C.red);
   }
   box(main,p,-25,1,0,36,2,42,C.concrete);
-  box(main,p,-25,6,-22,38,10,1,C.dark);
+  for(const x of[-42,-7])for(const z of[-21,21])box(main,p,x,7,z,.45,14,.45,C.white);
+  // The tower stands behind the stage: the backdrop spans across its axis,
+  // with the audience looking east toward the tower instead of sideways.
+  box(main,p,-6,6,0,1,10,38,C.dark);
   for(let i=0;i<10;i++)box(detail,p,-38+i*2.8,2.7,-14,.45,1.4,.45,C.dark);
   surface(ctx,p,100,55,0xa29a87,'COTA estimated amphitheatre plaza');
+  amphitheatre(ctx,p,main,detail);
+}
+// The architect's aerial photographs show a fan of permanent red seats at
+// the foot of the tower, with radial aisles and a lawn beyond it. This original
+// interpretation follows displayed terrain and clips each patch to all roads;
+// it does not digitise the photo or assert a surveyed bowl footprint.
+function amphitheatre(ctx,p,main,detail){
+  const groundAt=displayedGroundAt(ctx),positions=[],indices=[];
+  const stageX=-43,rows=22,sectors=48,spread=1.12;
+  let accepted=0,seats=0;
+  const point=(radius,angle)=>local(p,stageX-radius*Math.cos(angle),radius*Math.sin(angle));
+  const top=(q,row)=>groundAt(q.x,q.z)+.48+row*.22;
+  const quad=(a,b,c,d)=>{const k=positions.length/3;positions.push(...a,...b,...c,...d);indices.push(k,k+1,k+2,k+2,k+1,k+3);};
+  for(let row=0;row<rows;row++){
+    const r=15+row*2.1;
+    for(let sector=0;sector<sectors;sector++){
+      const a=-spread+sector*spread*2/sectors,b=a+spread*2/sectors;
+      const corners=[point(r,a),point(r+2.1,a),point(r,b),point(r+2.1,b)];
+      if(!corners.every(q=>ctx.isClear(q.x,q.z,6)))continue;
+      const vertices=corners.map(q=>[q.x,top(q,row),q.z]);
+      quad(...vertices);accepted++;
+      // A continuous concrete skirt reaches the same displayed ground at
+      // both radial edges. Essential terraces remain at low graphics.
+      for(const[i,j]of[[0,2],[1,3]])quad(
+        [corners[i].x,groundAt(corners[i].x,corners[i].z)-.1,corners[i].z],vertices[i],
+        [corners[j].x,groundAt(corners[j].x,corners[j].z)-.1,corners[j].z],vertices[j]);
+      const theta=(a+b)/2;
+      // Four radial aisles leave the fan readable from the track and tower.
+      if([-.84,-.28,.28,.84].some(aisle=>Math.abs(theta-aisle)<.045))continue;
+      const count=Math.max(1,Math.floor((r+1)*(b-a)/.72));
+      for(let i=0;i<count;i++){
+        const angle=a+(i+.5)/count*(b-a),q=point(r+.95,angle),y=top(q,row);
+        detail.push({x:q.x,y:y+.18,z:q.z,w:.56,h:.28,d:.6,angle:angle-Math.PI/2,color:C.red,shape:'box',role:{kind:'amphitheatreSeat'}});
+        detail.push({x:q.x-Math.cos(angle)*.28,y:y+.49,z:q.z+Math.sin(angle)*.28,w:.56,h:.4,d:.1,angle:angle-Math.PI/2,color:C.red,shape:'box'});seats++;
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:C.concrete,roughness:.9,side:THREE.DoubleSide}));
+  mesh.name='COTA original amphitheatre fan terraces';mesh.receiveShadow=true;mesh.castShadow=true;ctx.group.add(mesh);
+  // Low-tier stage speaker arrays are supported beside the audience-facing
+  // opening, rather than floating around the observation deck.
+  for(const z of[-21,21]){box(main,p,-42,5,z,2.1,7,2.1,C.dark);box(main,p,-42,.7,z,3.2,1.4,3.2,C.concrete);}
+  ctx.group.userData.cota.amphitheatre={terracePatches:accepted,seats,stage:[p.x+stageX,p.z],maxRadius:15+rows*2.1,spread,estimated:true,source:'https://www.mirorivera.com/austin360-amphitheater'};
 }
 function runoff(ctx){
   for(const[anchor,side,length,depth]of[['turn1',1,95,45],['esses',1,110,38],
@@ -250,6 +298,8 @@ function vegetation(ctx,main,detail){
     const s=samples[Math.floor(rand()*samples.length)],side=rand()<.5?-1:1,offset=80+rand()*160;
     const x=s.pos.x+s.normal.x*side*offset+(rand()-.5)*35,z=s.pos.z+s.normal.z*side*offset+(rand()-.5)*35;
     if(!ctx.isClear(x,z,9))continue;
+    const fan=ctx.group.userData.cota.amphitheatre;
+    if(fan){const dx=x-fan.stage[0],dz=z-fan.stage[1];if(Math.hypot(dx,dz)<fan.maxRadius+7&&Math.abs(Math.atan2(dz,-dx))<fan.spread+.12)continue;}
     // Avoid scattering through all accepted landmark footprints.
     if(ctx.group.userData.cota.landmarks.some(l=>{const p=l.pose,dx=x-p.x,dz=z-p.z;
       return Math.abs(dx*p.tx+dz*p.tz)<l.length/2+7&&Math.abs(dx*p.nx+dz*p.nz)<l.depth/2+7;}))continue;
