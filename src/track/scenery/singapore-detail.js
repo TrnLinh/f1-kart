@@ -8,15 +8,16 @@ const Y = new THREE.Vector3(0, 1, 0);
 function batches(parent) {
   const map=new Map(), geo=new THREE.BoxGeometry(1,1,1);
   return {
-    box(mat,x,y,z,w,h,d,angle=0,color=null) {
+    box(mat,x,y,z,w,h,d,angle=0,color=null,stand=null,part=null) {
       if(!map.has(mat))map.set(mat,[]);
-      map.get(mat).push({x,y,z,w,h,d,angle,color});
+      map.get(mat).push({x,y,z,w,h,d,angle,color,stand,part});
     },
     finish() {
       const m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), p=new THREE.Vector3();
       for(const [mat,items] of map) {
         const mesh=new THREE.InstancedMesh(geo,mat,items.length);
         mesh.name=`Singapore ${parent.name} — ${mat.name}`;
+        mesh.userData.singaporeStandInstances=items.flatMap((o,index)=>o.stand===null?[]:[{index,stand:o.stand,part:o.part}]);
         items.forEach((o,i)=>{q.setFromAxisAngle(Y,o.angle);p.set(o.x,o.y,o.z);s.set(o.w,o.h,o.d);m.compose(p,q,s);mesh.setMatrixAt(i,m);if(o.color!=null)mesh.setColorAt(i,new THREE.Color(o.color));});
         mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();parent.add(mesh);
       }
@@ -45,6 +46,38 @@ function lineMesh(points,color,opacity=1) {
 }
 function at(ctx,distance) {return ctx.samples.reduce((a,s)=>Math.abs(s.dist-distance)<Math.abs(a.dist-distance)?s:a);}
 function rotatePoint(x,z,angle) {return [x*Math.cos(angle)+z*Math.sin(angle),-x*Math.sin(angle)+z*Math.cos(angle)];}
+
+// The canopy is the complete stand envelope: rows, seat backs, trim and
+// columns all fit inside it. Check every road segment, including other turns.
+function standFootprintClear(samples,x,z,length,angle,margin=1.5) {
+  const halfLength=(length+3)/2,halfDepth=7,c=Math.cos(angle),s=Math.sin(angle);
+  const pointSegment=(px,pz,ax,az,bx,bz)=>{
+    const dx=bx-ax,dz=bz-az,den=dx*dx+dz*dz;
+    const t=den?Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/den)):0;
+    return (px-ax-t*dx)**2+(pz-az-t*dz)**2;
+  };
+  const corners=[[-halfLength,-halfDepth],[halfLength,-halfDepth],[halfLength,halfDepth],[-halfLength,halfDepth]];
+  for(let i=0;i<samples.length;i++) {
+    const a=samples[i],b=samples[(i+1)%samples.length],radius=Math.max(a.bound,b.bound)+margin;
+    const ax=(a.pos.x-x)*c-(a.pos.z-z)*s,az=(a.pos.x-x)*s+(a.pos.z-z)*c;
+    const bx=(b.pos.x-x)*c-(b.pos.z-z)*s,bz=(b.pos.x-x)*s+(b.pos.z-z)*c;
+    if(Math.min(ax,bx)>halfLength+radius||Math.max(ax,bx)<-halfLength-radius||
+       Math.min(az,bz)>halfDepth+radius||Math.max(az,bz)<-halfDepth-radius)continue;
+    // Slab intersection also rejects a road passing through a long roof while
+    // both segment endpoints and all roof corners remain outside each other.
+    let enter=0,exit=1;
+    for(const [start,delta,extent]of[[ax,bx-ax,halfLength],[az,bz-az,halfDepth]]) {
+      if(Math.abs(delta)<1e-10){if(Math.abs(start)>extent){enter=2;break;}}
+      else {const p=(-extent-start)/delta,q=(extent-start)/delta;enter=Math.max(enter,Math.min(p,q));exit=Math.min(exit,Math.max(p,q));}
+    }
+    if(enter<=exit)return false;
+    const endpointDistance=(px,pz)=>Math.max(Math.abs(px)-halfLength,0)**2+Math.max(Math.abs(pz)-halfDepth,0)**2;
+    let distance2=Math.min(endpointDistance(ax,az),endpointDistance(bx,bz));
+    for(const [px,pz]of corners)distance2=Math.min(distance2,pointSegment(px,pz,ax,az,bx,bz));
+    if(distance2<radius*radius)return false;
+  }
+  return true;
+}
 
 export function singaporeDetail(ctx) {
   const core=new THREE.Group();core.name='core night landmarks';core.userData.singaporeDetail=true;
@@ -105,13 +138,39 @@ export function singaporeDetail(ctx) {
 
   // Supported grandstands with risers, seats, occasional spectators, roofs.
   ctx.group.userData.singaporeStands=[];
-  function stand(distance,side,length=110) {
-    const s=at(ctx,distance), angle=Math.atan2(s.tangent.x,s.tangent.z)+Math.PI/2;
-    const x=s.pos.x+s.normal.x*side*(s.bound+18),z=s.pos.z+s.normal.z*side*(s.bound+18);
-    if(!ctx.isClear(x,z,11))return;
-    const y=ctx.groundAt(x,z);
-    ctx.group.userData.singaporeStands.push({center:[x,y,z],roadAnchor:s.pos.toArray(),length,side});
-    const put=(batch,mat,lx,ly,lz,w,h,d)=>{const [dx,dz]=rotatePoint(lx,lz,angle);batch.box(mat,x+dx,y+ly,z+dz,w,h,d,angle);};
+  function stand(distance,side,requestedLength=110) {
+    const candidates=[];
+    for(const along of [0,-12,12,-24,24,-36,36,-60,60,-90,90])for(const offset of [18,16,20,14,22,12,26,10,30,36,42])
+      candidates.push({along,offset,cost:Math.abs(along)+Math.abs(offset-18)*3});
+    candidates.sort((a,b)=>a.cost-b.cost);
+    let placement=null;
+    for(const length of [...new Set([requestedLength,Math.floor(requestedLength*.85),Math.floor(requestedLength*.7),Math.max(45,Math.floor(requestedLength*.55))])]) {
+      for(const candidate of candidates) {
+        const s=at(ctx,distance+candidate.along),angle=Math.atan2(s.tangent.x,s.tangent.z)+Math.PI/2;
+        const x=s.pos.x+s.normal.x*side*(s.bound+candidate.offset),z=s.pos.z+s.normal.z*side*(s.bound+candidate.offset);
+        if(!standFootprintClear(ctx.samples,x,z,length,angle))continue;
+        const shifted=candidate.along!==0||candidate.offset!==18||length!==requestedLength;
+        let floor=ctx.groundAt(x,z),groundMin=floor,groundMax=floor;
+        if(shifted) {
+          // A road-clear canopy can still straddle the synthetic upper-street
+          // hillside. Fit the whole stand on a mild terrace, not just its centre.
+          const nx=Math.ceil((length+3)/3.5),nz=4;
+          for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++) {
+            const [dx,dz]=rotatePoint(-(length+3)/2+(length+3)*ix/nx,-7+14*iz/nz,angle);
+            const h=ctx.groundAt(x+dx,z+dz);groundMin=Math.min(groundMin,h);groundMax=Math.max(groundMax,h);
+          }
+          if(groundMax-groundMin>4.1||groundMax-floor>1.5)continue;
+          floor=groundMax+.2;
+        }
+        placement={s,angle,x,z,length,offset:candidate.offset,shifted,floor,groundMin,groundMax};break;
+      }
+      if(placement)break;
+    }
+    if(!placement)throw new Error(`No clear Singapore grandstand near ${distance}m`);
+    const {s,angle,x,z,length,offset,shifted,floor:y,groundMin,groundMax}=placement;
+    const id=ctx.group.userData.singaporeStands.length;
+    ctx.group.userData.singaporeStands.push({center:[x,y,z],roadAnchor:s.pos.toArray(),length,side,angle,requestedDistance:distance,distance:s.dist,offset,clearanceMargin:1.5,shifted,groundMin,groundMax});
+    const put=(batch,mat,lx,ly,lz,w,h,d,part=null)=>{const [dx,dz]=rotatePoint(lx,lz,angle);batch.box(mat,x+dx,y+ly,z+dz,w,h,d,angle,null,id,part);};
     // This +pi/2 frame maps local +z to -normal: the near/lowest edge is
     // +side*z, while upper rows, seat backs and rear columns use -side*z.
     for(let row=0;row<9;row++) {
@@ -123,15 +182,29 @@ export function singaporeDetail(ctx) {
         put(b,mats.seats,lx,h+0.49,rz-side*.25,0.65,0.55,0.1);
         if((col+row)%5===0) {
           const [dx,dz]=rotatePoint(lx,rz,angle);
-          b.box(mats.seats,x+dx,y+h+0.7,z+dz,0.35,0.8,0.3,angle,[0xd72e62,0x219eba,0xe8e2ca,0xe7ab28][(col+row)%4]);
+          b.box(mats.seats,x+dx,y+h+0.7,z+dz,0.35,0.8,0.3,angle,[0xd72e62,0x219eba,0xe8e2ca,0xe7ab28][(col+row)%4],id);
         }
       }
     }
     put(a,mats.dark,0,8.1,0,length+3,0.8,14);
     put(a,mats.pink,0,7.7,6.9*side,length,0.14,0.15);
-    for(let p=-length/2+3;p<length/2;p+=11){put(a,mats.steel,p,3.9,-6*side,0.28,7.8,0.28);put(b,mats.steel,p,2.1,0,0.28,4.2,11);}
+    for(let p=-length/2+3;p<length/2;p+=11) {
+      const [dx,dz]=rotatePoint(p,-6*side,angle);
+      const bottom=shifted?ctx.groundAt(x+dx,z+dz)-.15:y,top=y+7.8;
+      put(a,mats.steel,p,(bottom+top)/2-y,-6*side,.28,top-bottom,.28,'rear-column');
+      // The shifted stand's frame meets its rear columns and the seating floor.
+      if(shifted) {
+        const [fx,fz]=rotatePoint(p,0,angle),base=ctx.groundAt(x+fx,z+fz)-.15;
+        put(b,mats.steel,p,(base+y+4.2)/2-y,0,.28,y+4.2-base,12.3,'riser-frame');
+      } else put(b,mats.steel,p,2.1,0,.28,4.2,11,'riser-frame');
+    }
   }
   stand(195,1,165);stand(530,1,80);stand(2220,-1,115);stand(3490,-1,95);stand(4490,1,85);
+  const clearOfMovedStands=(x,z,radius)=>ctx.group.userData.singaporeStands.every(stand=>{
+    if(!stand.shifted)return true;
+    const dx=x-stand.center[0],dz=z-stand.center[2],c=Math.cos(stand.angle),s=Math.sin(stand.angle);
+    return Math.hypot(Math.max(Math.abs(dx*c-dz*s)-(stand.length+3)/2,0),Math.max(Math.abs(dx*s+dz*c)-7,0))>radius+1.5;
+  });
 
   // Landmark coordinates are baked into the same SVY21 frame as the track.
   const landmarks=Object.fromEntries(data.landmarks.map(l=>[l.name,l]));
@@ -194,7 +267,7 @@ export function singaporeDetail(ctx) {
     const s=ctx.samples[Math.floor(ctx.rand()*ctx.n)], side=ctx.rand()<0.5?-1:1, off=s.bound+90+ctx.rand()*320;
     const x=s.pos.x+s.normal.x*off*side,z=s.pos.z+s.normal.z*off*side,w=18+ctx.rand()*30,h=30+ctx.rand()*105;
     // Keep the approximate bay south of Raffles Avenue and landmarks clear.
-    if(z>130 || !ctx.isClear(x,z,w) || data.landmarks.some(l=>Math.hypot(x-l.x,z-l.z)<110))continue;
+    if(z>130 || !ctx.isClear(x,z,w) || !clearOfMovedStands(x,z,Math.hypot(w,w*.8)/2) || data.landmarks.some(l=>Math.hypot(x-l.x,z-l.z)<110))continue;
     a.box(mats.windows,x,ctx.groundAt(x,z)+h/2,z,w,h,w*0.8,ctx.rand()*Math.PI/2);
     b.box(mats.steel,x,ctx.groundAt(x,z)+h,z,w+1,1,w*0.8+1);
   }
@@ -236,7 +309,7 @@ export function singaporeDetail(ctx) {
   for(let i=0;i<65;i++) {
     const s=ctx.samples[Math.floor(ctx.rand()*ctx.n)],side=ctx.rand()<0.5?-1:1,off=s.bound+20+ctx.rand()*38;
     const x=s.pos.x+s.normal.x*off*side,z=s.pos.z+s.normal.z*off*side;
-    if(!ctx.isClear(x,z,6)||z>260)continue;
+    if(!ctx.isClear(x,z,6)||z>260||!clearOfMovedStands(x,z,3.4))continue;
     const y=ctx.groundAt(x,z);b.box(mats.cream,x,y+3.5,z,0.35,7,0.35);
     for(let k=0;k<7;k++){const angle=k/7*Math.PI*2;fronds.push(new THREE.Vector3(x,y+7,z),new THREE.Vector3(x+Math.cos(angle)*3.4,y+6.2,z+Math.sin(angle)*3.4));}
   }

@@ -12,8 +12,8 @@ const horizontal=v=>v.clone().setY(0).normalize();
 const close=(a,b)=>Math.abs(a-b)<.001;
 function positions(group,filter) {
   const out=[],m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
-  group.traverse(mesh=>{if(!mesh.isInstancedMesh)return;for(let i=0;i<mesh.count;i++){
-    mesh.getMatrixAt(i,m);m.decompose(p,q,s);if(filter(s))out.push(mesh.localToWorld(p.clone()));
+  group.traverse(mesh=>{if(!mesh.isInstancedMesh)return;const tags=new Map((mesh.userData.singaporeStandInstances??[]).map(t=>[t.index,t]));for(let i=0;i<mesh.count;i++){
+    mesh.getMatrixAt(i,m);m.decompose(p,q,s);if(filter(s,tags.get(i)))out.push(mesh.localToWorld(p.clone()));
   }});return out;
 }
 describe('Singapore grandstands face intended road independent of travel direction',()=>{
@@ -31,7 +31,7 @@ describe('Singapore grandstands face intended road independent of travel directi
       expect(rows).toHaveLength(9);
       expect(horizontal(rows[0].clone().sub(rows.at(-1))).dot(toward)).toBeGreaterThan(.99);
       expect(rows[0].distanceTo(target)).toBeLessThan(rows.at(-1).distanceTo(target));
-      const columns=positions(ctx.group,s=>close(s.x,.28)&&close(s.y,7.8)&&close(s.z,.28))
+      const columns=positions(ctx.group,(s,tag)=>tag?.part==='rear-column'&&close(s.x,.28)&&close(s.z,.28))
         .filter(p=>p.clone().sub(center).setY(0).length()<stand.length/2+1);
       expect(columns.length).toBeGreaterThan(3);
       for(const column of columns)expect(column.clone().sub(center).setY(0).dot(toward)).toBeLessThan(-5.9);

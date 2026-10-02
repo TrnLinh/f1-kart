@@ -193,3 +193,34 @@ checks landmark retention/restoration. Set `SINGAPORE_BAYFRONT_INTEGRATED=1` and
 uses the earlier shared terrain engine, whose known +0.084m road triangle intrusion
 is unrelated to this scenery-only change; the coordinator's current terrain and
 complete edge checks remain required for integration.
+
+## Grandstand turn-clearance correction
+
+The former 95m stand at lap distance 3490m passed a centre-only clearance check,
+but its rotated 98×14m canopy crossed an earlier road branch at 1877.728m
+(sample 626). Its roof covered the centreline: the minimum boundary gap was
+**−7.5m**. This explains the blocked turn despite the stand facing its intended
+Raffles Avenue section correctly.
+
+Grandstand placement now checks the complete canopy envelope against **every
+road segment and its full boundary capsule**, with a 1.5m placement margin.
+Nearby along-road/side offsets are tried before shortening; all five original
+lengths and sides currently fit. The fourth stand moves to anchor 3551.486m,
+centre **x −251.993m, z −32.767m**, yaw 2.43847rad, at 12m beyond the local
+boundary. The other four retain their placements. The corrected minimum gap of
+the actual meshes is **4.938m**, at sample 1170 beneath the fourth canopy edge.
+
+The shifted stand also avoids the steep synthetic upper-street hillside: its
+entire estimated footprint spans ground heights 8.624–12.692m, with the seating
+floor 0.2m above the maximum. Rear columns individually run from 0.15m below the
+local ground query to the canopy; its riser frames meet those columns. Palms and
+secondary skyline boxes reserve the moved stand footprint. These remain authored
+architectural/placement estimates, not race-day stand positions or surveyed terrain.
+
+`tests/singapore-stand-clearance.test.js` checks **7,736 actual uploaded instance
+matrices** for roofs, rows, seats, spectators and supports against all road
+segments, checks moved support attachment and nearby scenery, and preserves five
+core stands in low graphics. It exercises the retained worker field and the
+integrated metric road-corridor height composition. The existing stand-facing,
+geography and bayfront checks remain in place; all nine focused Singapore tests
+pass. Road coordinates, widths, heights, timing and landmark source data are unchanged.
