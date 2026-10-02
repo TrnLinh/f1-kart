@@ -1,0 +1,25 @@
+{
+  "revision": "monaco-city-landmarks-2026-v3",
+  "frame": "EPSG:32632; the unchanged Monaco geography.frame origin; x east, z south",
+  "precision": "Original simplified geometry and hand-placed reference anchors, not surveyed building plans or measured heights. Road clearance can shift an anchor by up to 24 metres.",
+  "reviewed": "2026-10-02",
+  "sources": {
+    "casino": "https://www.montecarlosbm.com/en/casino-monaco/casino-monte-carlo",
+    "paris": "https://fr.montecarlosbm-corporate.com/wp-content/uploads/2026/02/mcsbm-press-kit-hotel-de-paris-monte-carlo-2026.pdf",
+    "cafe": "https://www.montecarlosbm-corporate.com/wp-content/uploads/2023/11/mcsbm-pr-opening-new-cafe-de-paris-monte-carlo.pdf",
+    "fairmont": "https://www.fairmont.com/en/hotels/monte-carlo/fairmont-monte-carlo.html",
+    "fairmontMapReference": "https://www.google.com/maps/dir//Fairmont%20Monte%20Carlo,@43.740065,7.429895,17z",
+    "church": "https://saintedevote.diocese.mc/",
+    "hermitage": "https://www.montecarlosbm.com/en/hotel-monaco/hotel-hermitage-monte-carlo",
+    "palace": "https://www.palais.mc/en/"
+  },
+  "landmarks": [
+    {"id":"casino","name":"Casino de Monte-Carlo","longitudeLatitude":[7.42865,43.73910],"x":274.742,"z":-212.174,"w":82,"d":46,"height":19,"angle":0,"features":["paired copper domes","clock pediment","arcaded entrance","decorative columns","Casino Square garden"]},
+    {"id":"paris","name":"Hôtel de Paris Monte-Carlo","longitudeLatitude":[7.426994,43.738821],"x":140.803,"z":-183.718,"w":53,"d":48,"height":28,"angle":1.5707963267948966,"features":["rounded rotunda","slate mansard roof","balcony bands","stone pilasters","entrance canopy"]},
+    {"id":"cafe","name":"Café de Paris Monte-Carlo","longitudeLatitude":[7.42858,43.74000],"x":271.001,"z":-312.239,"w":52,"d":33,"height":14,"angle":3.141592653589793,"features":["stepped terrace levels","green awnings","arcaded brasserie","rooftop garden"]},
+    {"id":"fairmont","name":"Fairmont Monte Carlo","longitudeLatitude":[7.429895,43.740065],"x":377.028,"z":-317.451,"w":116,"d":170,"height":28,"angle":0,"overhead":true,"minimumUnderside":27,"features":["long layered white balconies","curved seafront wings","hairpin frontage","rooftop pool","hotel over tunnel"]},
+    {"id":"church","name":"Sainte-Dévote Church","longitudeLatitude":[7.420752,43.73789],"x":-363.814,"z":-89.879,"w":17,"d":26,"height":10,"angle":0.21,"features":["terracotta pitched roof","bell tower","rose window","cross","church forecourt"]},
+    {"id":"hermitage","name":"Hôtel Hermitage Monte-Carlo","longitudeLatitude":[7.42610,43.73940],"x":70.034,"z":-249.391,"w":54,"d":36,"height":23,"angle":0.2,"features":["Belle Époque corner pavilions","glass dome","mansard roof","balcony bands"]},
+    {"id":"palace","name":"Prince's Palace of Monaco","longitudeLatitude":[7.42081,43.73112],"x":-373.474,"z":662.117,"w":84,"d":43,"height":17,"angle":-0.25,"features":["square defensive towers","courtyard wings","terracotta roofs","Monegasque flag"]}
+  ]
+}
