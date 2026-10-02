@@ -10,7 +10,27 @@ locally: Monza, Monaco, Silverstone, Suzuka, Singapore, Bahrain, Interlagos, Qat
 circuits are available. Monaco's follow-up animated sea/yacht pass is integrated,
 with 57 vessels, open water, piers, quays and breakwaters. The initial circuit work is complete; the follow-up fixes and audit below are also integrated locally.
 
-## Latest follow-up — internet photos, maps and all-circuit surroundings
+## Latest fix — Singapore grandstand turn clearance
+
+The 95m stand formerly anchored at 3490m covered another road branch at
+1877.728m (sample 626). Its centre-only check missed the rotated canopy ends.
+Singapore now fits complete stand envelopes against every road segment and
+boundary. All five original lengths/sides remain; the fourth moves to 3551.486m
+and its columns follow local terrain. Palms/secondary skyline reserve its footprint.
+All 7,736 actual stand instances clear the road boundary by at least 4.938m.
+See [Singapore's correction](docs/tracks/singapore-2026.md#grandstand-turn-clearance-correction).
+
+Integrated validation: 126 tests in 30 files pass; production build passes with
+existing output preserved. Singapore's full lap, timing, keyboard controls,
+terrain edges and high→low→high restoration pass with zero page/asset errors.
+Independent browser canopy/support checks and fixed-turn screenshots are in
+`scratch/singapore-stands/after/`; prior obstruction is retained in
+`scratch/singapore-stands/before/`. Reproduce with
+`node scripts/check-singapore-stand-clearance.mjs` against root port 5199.
+Track coordinates, widths, heights and timing are unchanged. Worker commit
+`da0994c` is integrated as `4d3445a`; retained Singapore branch/worktree remains.
+
+## All-circuit follow-up — internet photos, maps and surroundings
 
 The user requested the same photo → layout → surroundings workflow for every
 track. Agents inspected primary operator/architect/FIA photographs and maps in
@@ -183,7 +203,7 @@ The coordinator integrates owned commits by cherry-picking; no branch was remove
 | monaco-city | tracks/monaco-city-detail-2026 | cdc26e7 + 253d3ea — city/ornate Casino module |
 | suzuka | tracks/suzuka-2026 | 728a3ec + 54326bd + 4203a8c + 39d72cf — stepped pit/paddock |
 | qatar | tracks/qatar-2026 | c5a8c9a + 3338e15 — pit/media/Turn 1 hill |
-| singapore | tracks/singapore-2026 | 2926a31 + e501c81 + a8b0ad8 — stands/ArtScience/Helix |
+| singapore | tracks/singapore-2026 | 2926a31 + e501c81 + a8b0ad8 + da0994c — stand facing/clearance/ArtScience/Helix |
 | cota | tracks/cota-2026 | 2f307c9 + 35ee533 + 1348a8e — grounded stands/amphitheatre |
 | bahrain | tracks/bahrain-2026 | 5903081 + 97ea3aa + 15e105d — width/Oasis/tower/grounding |
 | jeddah | tracks/jeddah-2026 | 234c9d3 + d30ba1e + 909e6b7 + 2d750a0 — stands/marina |
