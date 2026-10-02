@@ -5,6 +5,7 @@ import { buildTrack } from '../src/track/builder.js';
 import { trackById } from '../src/track/layouts.js';
 import { createSceneryContext } from '../src/track/scenery/helpers.js';
 import { rasterHeightAt, roadGroundHeight } from '../src/track/heightfield.js';
+import { footprintClear } from '../src/track/scenery/interlagos-foundations.js';
 import { interlagosDetail } from '../src/track/scenery/interlagos-detail.js';
 
 // Geometry assertions run without a browser canvas; textures are checked in
@@ -69,4 +70,26 @@ describe('Interlagos metric fallback', () => {
     });
     expect(calls).toBeLessThan(40);
   });
+  it('grounds complete landmark platforms and keeps actual tier/door orientation toward the road',()=>{
+    const track=buildTrack(layout),ground=roadGroundHeight(track.samples,rasterHeightAt(geography.terrain),track.halfWidth);
+    const ctx=createSceneryContext(layout,track,{heightAt:ground});ctx.qualityGroups=[];interlagosDetail(ctx);ctx.group.updateMatrixWorld(true);
+    expect(ctx.group.userData.interlagos.hospitalityFloors).toBe(3);
+    const models=ctx.group.children.filter(g=>g.userData.footprint),world=new THREE.Vector3();
+    for(const g of models){const f=g.userData.footprint;
+      expect(footprintClear(ctx,f.x,f.z,new THREE.Vector3(...f.tangent),new THREE.Vector3(...f.normal),f.halfLength,f.halfDepth,5)).toBe(true);
+      const mesh=g.children[0],p=mesh.geometry.attributes.position;
+      for(let i=1;i<p.count;i+=2){world.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);expect(Math.abs(world.y-ground(world.x,world.z)+.18)).toBeLessThan(.00001);}
+    }
+    const terraces=ctx.group.children.find(o=>o.name==='Interlagos terrace:false'),matrix=new THREE.Matrix4();
+    for(let i=0;i<terraces.count;i+=10){
+      terraces.getMatrixAt(i,matrix);const front=new THREE.Vector3().setFromMatrixPosition(matrix);terraces.getMatrixAt(i+9,matrix);const back=new THREE.Vector3().setFromMatrixPosition(matrix);
+      const nearest=p=>Math.min(...track.samples.map(s=>Math.hypot(p.x-s.pos.x,p.z-s.pos.z)));
+      expect(back.y).toBeGreaterThan(front.y);expect(nearest(back)).toBeGreaterThan(nearest(front)+10);
+    }
+    const doors=ctx.group.children.find(o=>o.name==='Interlagos garage-open:false');
+    for(let i=0;i<doors.count;i++){doors.getMatrixAt(i,matrix);world.setFromMatrixPosition(matrix);const a=ctx.group.userData.interlagosPlacements[i];
+      expect(Math.min(...track.samples.map(s=>Math.hypot(world.x-s.pos.x,world.z-s.pos.z)))).toBeLessThan(Math.min(...track.samples.map(s=>Math.hypot(a.x-s.pos.x,a.z-s.pos.z))));
+    }
+  });
+
 });

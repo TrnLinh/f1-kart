@@ -19,7 +19,7 @@ heights. A new timing namespace preserves saved results from the shorter track.
 | [Mapzen terrain attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Mixed open-data components and requested USGS/NOAA attribution verified. Exact local component remains unresolved; do not call the profile a new 2017/2026 survey. |
 
 No licensed imagery or mapped building footprints were acquired. An image-based
-comparison is therefore outstanding. The official length is a comparison, not
+comparison was completed in the [2026-10-02 primary-source review](interlagos-photo-review-2026.md). Local architecture remains estimated. The official length is a comparison, not
 an automatic scale correction or proof of layout accuracy.
 
 ## Reproduce and integrate

@@ -17,7 +17,7 @@ export const circuit = {
   points: geography.points,
   geography,
   timingId: `${geography.revision}-width-v2`,
-  kerbColors: ['#c7b64d', '#476f4b', '#eeeece'],
+  kerbColors: ['#e4cd37', '#37854b'],
   terrainOptions: { refinement: 4, detailTileM: 4, tint: 0x69804b, rasterLabel: 'Interlagos synthetic hills' },
   detailScenery: interlagosDetail,
 };

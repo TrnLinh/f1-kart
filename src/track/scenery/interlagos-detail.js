@@ -1,6 +1,7 @@
 // Metric, deterministic estimates. No race-day layout, city footprint or
 // building height in this module is presented as mapped/surveyed geometry.
 import * as THREE from 'three';
+import { footprintClear, foundation } from './interlagos-foundations.js';
 
 const COLORS = [0xc7b89d, 0xd4cbbb, 0xa88162, 0xb99b80, 0xaab0a4, 0xb4a092];
 const SEATS = [0xd2bf56, 0x467659, 0x567b90];
@@ -13,7 +14,7 @@ export function interlagosDetail(ctx) {
   group.add(detail);
   if (ctx.qualityGroups) ctx.qualityGroups.push(detail);
   detail.visible = ctx.quality !== 'low';
-  const batches = new Map();
+  const batches = new Map(), placements=[];
   const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion();
   const material = (color, roughness = .9, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const mats = {
@@ -39,16 +40,12 @@ export function interlagosDetail(ctx) {
   }
   function anchor(s,side,offset,width,depth) {
     const x=s.pos.x+s.normal.x*side*offset, z=s.pos.z+s.normal.z*side*offset;
-    // Check the entire footprint with a <=4m grid, against every other track
-    // branch as well. A center-only test misses the back of long grandstands.
-    for(let u=-width/2;u<=width/2+.001;u+=width/Math.ceil(width/4)) {
-      for(let v=-depth/2;v<=depth/2+.001;v+=depth/Math.ceil(depth/4)) {
-        if(!isClear(x+s.tangent.x*u+s.normal.x*v,z+s.tangent.z*u+s.normal.z*v,5)) return null;
-      }
-    }
-    const angle=Math.atan2(-s.tangent.z,s.tangent.x);
-    return {x,z,y:groundAt(x,z),angle,s};
+    if(!footprintClear(ctx,x,z,s.tangent,s.normal,width/2,depth/2,5))return null;
+    const angle=Math.atan2(-s.tangent.z,s.tangent.x),heights=[];
+    for(let u=-width/2;u<=width/2+.001;u+=width/Math.ceil(width/4))for(let v=-depth/2;v<=depth/2+.001;v+=depth/Math.ceil(depth/4))heights.push(groundAt(x+s.tangent.x*u+s.normal.x*v,z+s.tangent.z*u+s.normal.z*v));
+    const result={x,z,y:Math.max(...heights)+.03,angle,s,width,depth,side};placements.push(result);return result;
   }
+
   function local(a,key,mat,x,y,z,w,h,d,color=null,high=false) {
     const c=Math.cos(a.angle),s=Math.sin(a.angle);
     instance(key,unitBox,mat,[a.x+c*x+s*z,a.y+y,a.z-s*x+c*z],[w,h,d],a.angle,color,high);
@@ -58,7 +55,7 @@ export function interlagosDetail(ctx) {
   // architectural treatment here are estimates, safely behind the boundary.
   let garages=0;
   for(let i=0;i<23;i++) {
-    const s=at(25+i*8.1),a=anchor(s,-1,s.bound+31,7.8,20);
+    const s=at(25+i*8.1),a=anchor(s,-1,s.bound+31,8.4,26);
     if(!a) continue;
     garages++;
     local(a,'garage-body',mats.pale,0,4,-1,7.8,8,18);
@@ -88,10 +85,10 @@ export function interlagosDetail(ctx) {
     ...Array.from({length:5},(_,i)=>[length*.28+i*22,-1,false]),
     ...Array.from({length:6},(_,i)=>[length*.83+i*22,1,false])];
   for(const [distance,side,covered] of standSites) {
-    const s=at(distance),a=anchor(s,side,s.bound+27,20,23);
+    const s=at(distance),a=anchor(s,side,s.bound+27,22,26);
     if(!a) continue;
     stands++;
-    // local z points along normal, so outer tiers recede away from the road.
+    // local +z follows the normal: higher tiers recede away from the road.
     for(let row=0;row<10;row++) {
       const z=side*(-8.4+row*1.85), y=1.5+row*.8;
       local(a,'terrace',mats.concrete,0,y,z,20,.3,1.9);
@@ -118,6 +115,31 @@ export function interlagosDetail(ctx) {
     for(const x of [-9.8,9.8]) local(a,'stand-rail',mats.steel,x,6,0,.08,.08,22);
   }
 
+  // Municipal 2024/2025 improvement descriptions: new three-floor centre
+  // behind the paddock. Scale and architectural treatment remain estimates.
+  let hospitality=null;
+  for(const offset of [108,138,168]){if(hospitality)break;hospitality=anchor(at(125),-1,offset,226,34);}
+  if(hospitality){
+    hospitality.feature='hospitality';
+    for(let floor=0;floor<3;floor++){
+      const y=2.8+floor*5.2;
+      local(hospitality,'hospitality-floor',mats.pale,0,y,-1,220,4.8,28);
+      local(hospitality,'hospitality-glass',mats.glass,0,y+.2,13.05,218,3.2,.15);
+      local(hospitality,'hospitality-rear-glass',mats.glass,0,y+.2,-15.05,210,2.8,.15);
+      for(const x of [-110.05,110.05])local(hospitality,'hospitality-end-glass',mats.glass,x,y+.2,-1,.15,2.8,24);
+      local(hospitality,'hospitality-balcony',mats.concrete,0,y-2.4,14.2,222,.3,4.4);
+      for(let x=-105;x<=105;x+=7)local(hospitality,'hospitality-frame',mats.steel,x,y+.1,13.25,.16,3.4,.2,null,true);
+      local(hospitality,'hospitality-rail',mats.steel,0,y-1.4,16.3,222,.12,.12);
+    }
+    local(hospitality,'hospitality-roof',mats.pale,0,16.3,0,224,.45,33);
+    for(let x=-106;x<110;x+=14)local(hospitality,'hospitality-sunshade',mats.roof,x,16.8,0,.3,.7,32,null,true);
+  }
+  for(const a of placements){
+    const g=new THREE.Group();g.name=a.feature==='hospitality'?'Interlagos estimated three-floor hospitality centre':'Interlagos grounded landmark platform';g.position.set(a.x,a.y,a.z);g.rotation.y=a.angle;
+    g.userData.footprint={x:a.x,z:a.z,tangent:a.s.tangent.toArray(),normal:a.s.normal.toArray(),halfLength:a.width/2,halfDepth:a.depth/2};g.userData.feature=a.feature??'pit-or-stand';foundation(ctx,g);group.add(g);
+  }
+  const reservedModel=(x,z,radius=0)=>placements.some(a=>{const dx=x-a.x,dz=z-a.z;return Math.abs(dx*a.s.tangent.x+dz*a.s.tangent.z)<a.width/2+radius&&Math.abs(dx*a.s.normal.x+dz*a.s.normal.z)<a.depth/2+radius;});
+
   // Street clusters stay outside the circuit bounds. Muted masonry and
   // terracotta replace the former multicoloured boxes inside the infield.
   const xs=samples.map(s=>s.pos.x),zs=samples.map(s=>s.pos.z);
@@ -130,8 +152,10 @@ export function interlagosDetail(ctx) {
     for(let row=0;row<5;row++) for(let col=0;col<6;col++) {
       const x=bx+(col-2.5)*19,z=bz+(row-2)*23;
       const w=9+rand()*4,d=11+rand()*5,h=5+Math.floor(rand()*3)*3;
-      if(!isClear(x,z,Math.hypot(w,d)/2+8)) continue;
-      const y=groundAt(x,z),color=COLORS[Math.floor(rand()*COLORS.length)];
+      if(!isClear(x,z,Math.hypot(w,d)/2+8)||reservedModel(x,z,Math.hypot(w,d)/2+2)) continue;
+      const heights=[];for(let xx=-w/2;xx<=w/2+.001;xx+=w/3)for(let zz=-d/2;zz<=d/2+.001;zz+=d/3)heights.push(groundAt(x+xx,z+zz));
+      const y=Math.max(...heights)+.02,color=COLORS[Math.floor(rand()*COLORS.length)],bottom=Math.min(...heights)-.2;
+      instance('city-foundation',unitBox,mats.concrete,[x,(y+bottom)/2,z],[w+.2,y-bottom,d+.2]);
       houses++;
       instance('city',unitBox,mats.urban,[x,y+h/2,z],[w,h,d],0,color);
       instance('city-roof',unitBox,mats.terracotta,[x,y+h+.25,z],[w+.6,.5,d+.6]);
@@ -148,7 +172,7 @@ export function interlagosDetail(ctx) {
     const s=samples[Math.floor(rand()*n)],side=rand()<.5?-1:1;
     const off=s.bound+36+rand()*90;
     const x=s.pos.x+s.normal.x*off*side+(rand()-.5)*30,z=s.pos.z+s.normal.z*off*side+(rand()-.5)*30;
-    if(!isClear(x,z,8)||reserved(x,z)) continue;
+    if(!isClear(x,z,8)||reserved(x,z)||reservedModel(x,z,8)) continue;
     // Keep the estimated stand zones clear too.
     if(standSites.some(([d])=>Math.hypot(x-at(d).pos.x,z-at(d).pos.z)<70)) continue;
     const y=groundAt(x,z),h=7+rand()*8,r=3+rand()*2;
@@ -166,5 +190,6 @@ export function interlagosDetail(ctx) {
     mesh.computeBoundingSphere();
     (b.high?detail:group).add(mesh);
   }
-  group.userData.interlagos={garages,stands,houses,trees,estimated:true};
+  group.userData.interlagos={garages,stands,houses,trees,hospitalityFloors:hospitality?3:0,estimated:true};
+  group.userData.interlagosPlacements=placements.map(a=>({x:a.x,z:a.z,y:a.y,angle:a.angle,side:a.side,feature:a.feature??"pit-or-stand",width:a.width,depth:a.depth}));
 }
