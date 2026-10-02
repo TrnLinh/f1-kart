@@ -21,3 +21,9 @@ geometry. No aerial imagery or source artwork is redistributed. The 2026 season
 is a target, with older terrain and unverified road edges. The full MIT licence
 is preserved in the Spa/base source notice above. Implementation and evidence:
 docs/tracks/silverstone-2026.md.
+
+2026-10-02 width audit: original uniform 13m estimate corrected to 15m, the
+published GP-circuit average in the operator's 2021 article:
+https://www.silverstone.co.uk/news/cycle-silverstone-and-set-your-lap-time-beatthetrack
+No article artwork or local surveyed edge data is bundled. Local widths remain
+unverified; timing uses a separate width-v2 namespace.

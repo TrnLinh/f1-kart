@@ -91,3 +91,13 @@ acceleration/braking/steering, off-track clamping, reset, pause, tier switching,
 minimap and timing checks without page/asset errors. The rendered terrain stays
 below the road at its centre and both edges. Integrated ground tint is muted
 olive; this does not change the measured numeric terrain.
+
+## Width audit follow-up — 2026-10-02
+
+Asphalt now uses 15m, replacing the inherited 13m estimate. The operator's
+[2021 GP-circuit article](https://www.silverstone.co.uk/news/cycle-silverstone-and-set-your-lap-time-beatthetrack)
+publishes a 15m average; this does not establish each segment's local width.
+Timing is `silverstone-metric-ea2022-v1-width-v2`, retaining earlier records under
+their old key. Integrated actual terrain-edge, keyboard and full-lap checks pass.
+T1 and T18 connected runoff/gravel remain listed in the
+[eleven-track audit](width-runoff-audit-2026.md).

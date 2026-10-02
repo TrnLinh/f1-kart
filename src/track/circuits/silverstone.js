@@ -3,9 +3,10 @@ import { silverstoneDetail } from '../scenery/silverstone-detail.js';
 
 export const circuit = {
   targetSeason: 2026,
+  roadWidth: 15, // operator's published average; local widths still estimated
   points: geography.points,
   geography,
-  timingId: geography.revision,
+  timingId: `${geography.revision}-width-v2`,
   surfaceDetail: true,
   terrainOptions: { refinement: 2, tint: 0x71815b },
   reconstruction: {
