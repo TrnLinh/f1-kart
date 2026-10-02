@@ -158,6 +158,11 @@ export function createCarMesh({ body = 0xe5322e, accent = 0xf7f4ec, number = 1 }
     }
   }
 
+  // One unit is one metre. Normalize the original stylized car's transverse
+  // envelope to the 2026 1.9m width; retain wheelbase, height and dynamics.
+  group.updateMatrixWorld(true);
+  const width = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).x;
+  group.scale.x=1.9/width;
   return { group, wheels, frontPivots };
 }
 

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { makeNoiseTexture } from "./textures.js";
 import { smoothRoadHeights } from "./profile.js";
 import { addSpaBarriers } from "./spa-trackside.js";
+import { createRunoffZones } from "./runoff.js";
 
 // Tile length that divides the lap into a whole number of tiles, so the
 // road texture's v coordinate wraps seamlessly at the start line.
@@ -90,6 +91,8 @@ export function buildTrack(layout) {
     const rail = THREE.MathUtils.clamp(s.lift / 4, 0, 1);
     s.bound = halfWidth + THREE.MathUtils.lerp(layout.boundary, BRIDGE_RAIL, rail);
   }
+
+  const runoff = createRunoffZones(typeof layout.runoffZones === "function" ? layout.runoffZones(samples) : layout.runoffZones);
 
   const group = new THREE.Group();
   const theme = layout.theme;
@@ -249,30 +252,51 @@ export function buildTrack(layout) {
   const accent = new THREE.Color(theme.accent);
   if (layout.barrierStyle === "spa") addSpaBarriers(group, samples);
   else for (const side of [-1, 1]) {
-    const wallGeo = stripGeometry(
-      allIdx,
-      true,
-      (i) => lateral(i, side * samples[i].bound),
-      (i) => lateral(i, side * samples[i].bound, WALL_HEIGHT),
-      () => wallColor
-    );
-    const wall = new THREE.Mesh(
-      wallGeo,
-      new THREE.MeshLambertMaterial({
-        vertexColors: true,
-        side: THREE.DoubleSide,
-      })
-    );
-    wall.castShadow = true;
-    group.add(wall);
-    const capGeo = stripGeometry(
-      allIdx,
-      true,
-      (i) => lateral(i, side * (samples[i].bound - 0.18), WALL_HEIGHT),
-      (i) => lateral(i, side * (samples[i].bound + 0.18), WALL_HEIGHT),
-      () => accent
-    );
-    group.add(new THREE.Mesh(capGeo, flatMat));
+    const wallRuns = [];
+    if (!runoff.zones.length) wallRuns.push({ indices: allIdx, closed: true });
+    else {
+      let indices = [];
+      for (let i = 0; i < n; i++) {
+        const s=samples[i],q=samples[(i+1)%n];
+        const rail=(sample,offset)=>({x:sample.pos.x+sample.normal.x*(sample.bound+offset)*side,
+          z:sample.pos.z+sample.normal.z*(sample.bound+offset)*side});
+        if (runoff.opening(s.dist, side) || runoff.opening(q.dist, side) ||
+            [-.4,0,.4].some(offset=>runoff.intersects(rail(s,offset),rail(q,offset)))) {
+          if (indices.length > 1) wallRuns.push({ indices, closed: false });
+          indices = [];
+        } else {
+          if (!indices.length) indices.push(i);
+          indices.push((i + 1) % n);
+        }
+      }
+      if (indices.length > 1) wallRuns.push({ indices, closed: false });
+    }
+    for (const run of wallRuns) {
+      const wallGeo = stripGeometry(
+        run.indices,
+        run.closed,
+        (i) => lateral(i, side * samples[i].bound),
+        (i) => lateral(i, side * samples[i].bound, WALL_HEIGHT),
+        () => wallColor
+      );
+      const wall = new THREE.Mesh(
+        wallGeo,
+        new THREE.MeshLambertMaterial({
+          vertexColors: true,
+          side: THREE.DoubleSide,
+        })
+      );
+      wall.castShadow = true;
+      group.add(wall);
+      const capGeo = stripGeometry(
+        run.indices,
+        run.closed,
+        (i) => lateral(i, side * (samples[i].bound - 0.18), WALL_HEIGHT),
+        (i) => lateral(i, side * (samples[i].bound + 0.18), WALL_HEIGHT),
+        () => accent
+      );
+      group.add(new THREE.Mesh(capGeo, flatMat));
+    }
   }
 
   // Bridge dressing where the track is elevated: side skirts and pillars
@@ -387,5 +411,5 @@ export function buildTrack(layout) {
     index: spawnIndex,
   };
 
-  return { group, samples, length, halfWidth, spawn, layout };
+  return { group, samples, length, halfWidth, spawn, layout, runoff };
 }

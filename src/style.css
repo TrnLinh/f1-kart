@@ -221,6 +221,15 @@ body {
   color: var(--purple);
 }
 
+.hud-current.invalid,
+.hud-banner.invalid {
+  color: var(--gold);
+}
+
+.hud-banner.invalid {
+  border-bottom-color: var(--gold);
+}
+
 .hud-lights {
   position: absolute;
   top: 24vh;

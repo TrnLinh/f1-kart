@@ -88,7 +88,7 @@ export class Hud {
   }
 
   setTimes({ current, last, best }) {
-    this.current.textContent = formatTime(current);
+    this.current.textContent = `${formatTime(current)}${this.lapValid === false ? ' · INVALID' : ''}`;
     if (last !== undefined) this.last.textContent = formatTime(last);
     if (best !== undefined) this.best.textContent = formatTime(best);
   }
@@ -113,11 +113,17 @@ export class Hud {
     }, 2600);
   }
 
-  lapFlash(ms, isBest) {
-    this.banner.textContent = isBest
+  setLapValid(valid) {
+    this.lapValid=valid;
+    this.current.classList.toggle('invalid',!valid);
+    if(!valid)this.#toast('LAP INVALID — rejoin the circuit','slower');
+  }
+
+  lapFlash(ms, isBest, invalid=false) {
+    this.banner.textContent = invalid ? `LAP INVALID  ${formatTime(ms)}` : isBest
       ? `★ BEST LAP  ${formatTime(ms)}`
       : `LAP  ${formatTime(ms)}`;
-    this.banner.className = `hud-banner show ${isBest ? "purple" : ""}`;
+    this.banner.className = `hud-banner show ${invalid ? 'invalid' : isBest ? "purple" : ""}`;
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => {
       this.banner.className = "hud-banner";

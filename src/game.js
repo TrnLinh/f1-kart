@@ -11,6 +11,7 @@ import { createTerrain } from "./track/terrain.js";
 import { createSkyDome, deriveSkyColors } from "./render/sky.js";
 
 const KERB_REACH = 1.4;
+const CAR_HALF_WIDTH = 0.95;
 
 // One racing session on one track: scene, physics, timing, HUD, F1 start
 // lights, pause. Owned by main.js which calls update(dt) every frame.
@@ -100,6 +101,8 @@ export class Game {
     this.locator.reset(this.track.spawn.index);
     this.chase.snapTo(this.physics.position, this.physics.heading);
     this.timer = new LapTimer(this.track.length);
+    this.lapInvalid = false;
+    this.hud.setLapValid(true);
     this.bestSectors = [null, null];
     this.hud.setTimes({ current: 0, last: null, best: this.bestMs });
 
@@ -215,9 +218,10 @@ export class Game {
       this.chase.snapTo(this.physics.position, this.physics.heading);
     }
 
+    const beforeRunoff = this.track.runoff.at(this.physics.position.x, this.physics.position.z);
     const absLat = Math.abs(at.lateral);
     const surface =
-      absLat <= this.track.halfWidth
+      beforeRunoff || absLat <= this.track.halfWidth
         ? "road"
         : absLat <= this.track.halfWidth + KERB_REACH
           ? "kerb"
@@ -225,10 +229,30 @@ export class Game {
 
     this.physics.update(state, dt, surface);
     at = this.locator.update(this.physics.position);
+    let runoff = this.track.runoff.at(this.physics.position.x, this.physics.position.z);
+    if (runoff && Math.abs(at.lateral) > this.track.halfWidth + KERB_REACH && !this.lapInvalid) {
+      this.lapInvalid = true;
+      this.hud.setLapValid(false);
+    }
 
     // Soft wall: clamp position, kill outward velocity, scrub some speed
-    const bound = this.track.samples[at.index].bound - 0.9;
-    if (Math.abs(at.lateral) > bound) {
+    const bound = this.track.samples[at.index].bound - CAR_HALF_WIDTH;
+    if ((runoff || beforeRunoff) && Math.abs(at.lateral) > bound) {
+      // Follow the refuge's outer wall instead of snapping the car back to the
+      // racing line. Its open mouth permits a normal return to the road.
+      const zone=runoff??beforeRunoff;
+      const forward={x:Math.sin(this.physics.heading),z:Math.cos(this.physics.heading)};
+      const p = zone.clamp(this.physics.position.x, this.physics.position.z, normal=>
+        CAR_HALF_WIDTH*Math.abs(normal.x*forward.z-normal.z*forward.x)+3*Math.abs(normal.x*forward.x+normal.z*forward.z)+.25);
+      const outwardNormal = new THREE.Vector3(this.physics.position.x-p.x,0,this.physics.position.z-p.z).normalize();
+      const collided=outwardNormal.lengthSq()>0;
+      this.physics.position.x=p.x; this.physics.position.z=p.z;
+      const outward=this.physics.velocity.dot(outwardNormal);
+      if(outward>0)this.physics.velocity.addScaledVector(outwardNormal,-outward);
+      if(collided)this.physics.fwd*=0.8;
+      at=this.locator.update(this.physics.position);
+      runoff=zone;
+    } else if (!runoff && Math.abs(at.lateral) > bound) {
       const side = Math.sign(at.lateral);
       this.physics.position.set(
         at.center.x + at.normal.x * bound * side,
@@ -244,15 +268,19 @@ export class Game {
       }
     }
 
-    if (this.layout.geography) this.physics.position.y = at.height;
+    if (runoff && Math.abs(at.lateral) > this.track.halfWidth + KERB_REACH)
+      this.physics.position.y = runoff.heightAt(this.physics.position.x, this.physics.position.z);
+    else if (this.layout.geography) this.physics.position.y = at.height;
     else this.physics.position.y +=
       (at.height - this.physics.position.y) * Math.min(1, dt * 12);
 
     // Timing
     if (this.state === "running") {
+      const wrappedForward=this.timer.prevDist>this.track.length*.8&&at.dist<this.track.length*.2;
       const events = this.timer.update(at.dist, dt * 1000);
       for (const ev of events) {
         if (ev.type === "sector") {
+          if(this.lapInvalid)continue;
           const prevBest = this.bestSectors[ev.index];
           this.hud.sectorSplit(
             ev.index,
@@ -262,12 +290,12 @@ export class Game {
           this.bestSectors[ev.index] =
             prevBest == null ? ev.time : Math.min(prevBest, ev.time);
         } else if (ev.type === "lap") {
-          const isBest = this.bestMs == null || ev.time < this.bestMs;
+          const isBest = !this.lapInvalid && (this.bestMs == null || ev.time < this.bestMs);
           if (isBest) {
             this.bestMs = ev.time;
             saveBest(this.layout.timingId ?? this.layout.id, ev.time);
           }
-          this.hud.lapFlash(ev.time, isBest);
+          this.hud.lapFlash(ev.time, isBest, this.lapInvalid);
           this.hud.setTimes({
             current: 0,
             last: ev.time,
@@ -275,6 +303,7 @@ export class Game {
           });
         }
       }
+      if(wrappedForward){this.lapInvalid=false;this.hud.setLapValid(true);}
     }
 
     // Car visuals
@@ -308,6 +337,7 @@ export class Game {
       this.physics.speed,
       dt
     );
+    this.layout.fitCamera?.(this.camera,this.track.samples,this.scenery.group.userData,this.chase.look);
 
     // HUD
     const kmh = this.physics.forwardSpeed * 3.6;

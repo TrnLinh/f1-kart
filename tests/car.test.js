@@ -18,7 +18,7 @@ describe("createCarMesh", () => {
   it("stays inside the physics footprint", () => {
     const box = new THREE.Box3().setFromObject(car.group);
     expect(box.max.z - box.min.z).toBeLessThan(6.0);
-    expect(box.max.x - box.min.x).toBeLessThan(2.4);
+    expect(box.max.x - box.min.x).toBeCloseTo(1.9, 6);
     expect(box.max.y).toBeLessThan(1.6);
   });
 

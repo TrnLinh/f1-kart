@@ -1,12 +1,16 @@
 import * as THREE from "three";
 import { makeNoiseTexture, makeGroundDetailTexture } from "./textures.js";
 import { rasterHeightAt, roadGroundHeight } from "./heightfield.js";
+import { runoffGroundHeight } from "./runoff.js";
 
 function createRasterTerrain(trackData, theme, field) {
   const options = trackData.layout.terrainOptions ?? {};
   const tint = options.tint ?? theme.grass;
-  const baseHeight = rasterHeightAt(field);
+  const baseHeight = runoffGroundHeight(rasterHeightAt(field), trackData.runoff);
   const heightAt = roadGroundHeight(trackData.samples, baseHeight, trackData.halfWidth);
+  // The road query keeps its original vertical profile. The rendered ground
+  // must also remain below the connected escape surface after corridor blending.
+  const displayHeight = runoffGroundHeight(heightAt, trackData.runoff);
   const { columns, rows, cellSize, minX, minZ } = field;
   const width = (columns - 1) * cellSize, depth = (rows - 1) * cellSize;
   // Refine the displayed mesh to 5m so hillside triangles cannot span the
@@ -22,7 +26,7 @@ function createRasterTerrain(trackData, theme, field) {
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i) + minX + width / 2;
     const z = position.getZ(i) + minZ + depth / 2;
-    position.setY(i, heightAt(x, z) - 0.15);
+    position.setY(i, displayHeight(x, z) - 0.15);
     uv.setXY(i, (x - imageMinX) / (imageMaxX - imageMinX),
       1 - (z - imageMinZ) / (imageMaxZ - imageMinZ));
     detailUv.set([x / (options.detailTileSize ?? 4), z / (options.detailTileSize ?? 4)], i * 2);
