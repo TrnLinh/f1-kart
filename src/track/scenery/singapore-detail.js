@@ -103,18 +103,23 @@ export function singaporeDetail(ctx) {
   high.add(lineMesh(fence,0x6d8298,0.48));
 
   // Supported grandstands with risers, seats, occasional spectators, roofs.
+  ctx.group.userData.singaporeStands=[];
   function stand(distance,side,length=110) {
     const s=at(ctx,distance), angle=Math.atan2(s.tangent.x,s.tangent.z)+Math.PI/2;
     const x=s.pos.x+s.normal.x*side*(s.bound+18),z=s.pos.z+s.normal.z*side*(s.bound+18);
     if(!ctx.isClear(x,z,11))return;
     const y=ctx.groundAt(x,z);
+    ctx.group.userData.singaporeStands.push({center:[x,y,z],roadAnchor:s.pos.toArray(),length,side});
     const put=(batch,mat,lx,ly,lz,w,h,d)=>{const [dx,dz]=rotatePoint(lx,lz,angle);batch.box(mat,x+dx,y+ly,z+dz,w,h,d,angle);};
+    // This +pi/2 frame maps local +z to -normal: the near/lowest edge is
+    // +side*z, while upper rows, seat backs and rear columns use -side*z.
     for(let row=0;row<9;row++) {
-      const rz=(row-4)*1.2*side,h=0.9+row*0.65;
+      const rz=(4-row)*1.2*side,h=0.9+row*0.65;
       put(a,mats.concrete,0,h-0.12,rz,length,0.25,1.2);
       for(let col=0;col<Math.floor(length/1.4);col++) {
         const lx=-length/2+1+col*1.4;
         put(b,mats.seats,lx,h+0.2,rz,0.65,0.35,0.55);
+        put(b,mats.seats,lx,h+0.49,rz-side*.25,0.65,0.55,0.1);
         if((col+row)%5===0) {
           const [dx,dz]=rotatePoint(lx,rz,angle);
           b.box(mats.seats,x+dx,y+h+0.7,z+dz,0.35,0.8,0.3,angle,[0xd72e62,0x219eba,0xe8e2ca,0xe7ab28][(col+row)%4]);
@@ -122,8 +127,8 @@ export function singaporeDetail(ctx) {
       }
     }
     put(a,mats.dark,0,8.1,0,length+3,0.8,14);
-    put(a,mats.pink,0,7.7,-6.9*side,length,0.14,0.15);
-    for(let p=-length/2+3;p<length/2;p+=11){put(a,mats.steel,p,3.9,6*side,0.28,7.8,0.28);put(b,mats.steel,p,2.1,0,0.28,4.2,11);}
+    put(a,mats.pink,0,7.7,6.9*side,length,0.14,0.15);
+    for(let p=-length/2+3;p<length/2;p+=11){put(a,mats.steel,p,3.9,-6*side,0.28,7.8,0.28);put(b,mats.steel,p,2.1,0,0.28,4.2,11);}
   }
   stand(195,1,165);stand(530,1,80);stand(2220,-1,115);stand(3490,-1,95);stand(4490,1,85);
 
