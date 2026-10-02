@@ -71,3 +71,18 @@ https://www.fia.com/sites/default/files/02.12.2020_media_kit_sakhirgp_final_medi
 The source explicitly lists 14–22m for the 5.412km GP layout; Inner/Outer layout
 figures are not substituted. No map/photograph artwork is distributed. Local
 2026 widths remain unverified; timing uses a separate width-v2 namespace.
+
+## Primary photo/map comparison — 2026-10-02
+
+[FIA's 10 April 2025 GP map](https://www.fia.com/system/files/decision-document/2025_sakhir_event_-_circuit_map_-_bahrain_2025.pdf)
+informed the unchanged GP topology comparison. The
+[promoter's 2018 media kit, hosted by FIA](https://www.fia.com/sites/default/files/2018_fia_f1_bahrain_grand_prix_media_kit.pdf)
+informed the missing Oasis support-race pit complex. BIC's March 2021 tower
+article/photo above informed the original radial sail-canopy replacement.
+Reference publication dates differ from the 2026 target; acquisition/survey
+scale, architectural dimensions and current support-building footprint remain
+unknown. New building dimensions and placement, the roof membrane and concrete
+foundations are original code-native visual estimates. Foundations follow the
+existing synthetic ground, not newly measured terrain. Photographs/maps are
+reference-only; their artwork, branding, videos and textures are not embedded
+or redistributed. See `docs/tracks/bahrain-photo-review-2026.md` for comparison.

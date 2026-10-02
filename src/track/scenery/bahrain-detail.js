@@ -33,18 +33,42 @@ function physicalGroundMaterial(color, seed) {
   return mat;
 }
 
-// Check the whole footprint, including its interior, against every branch.
-// 3m margins cover the 6m footprint lattice and 3m road sampling spacing.
+// Exact horizontal rectangle/capsule clearance, including every sampled branch.
 export function footprintClear(ctx, x, z, tangent, normal, halfLength, halfDepth, margin = 4) {
-  const alongSteps = Math.max(1, Math.ceil(halfLength * 2 / 6));
-  const acrossSteps = Math.max(1, Math.ceil(halfDepth * 2 / 6));
-  for (let i = 0; i <= alongSteps; i++) for (let j = 0; j <= acrossSteps; j++) {
-    const along = -halfLength + 2 * halfLength * i / alongSteps;
-    const across = -halfDepth + 2 * halfDepth * j / acrossSteps;
-    if (!ctx.isClear(x + tangent.x * along + normal.x * across,
-      z + tangent.z * along + normal.z * across, margin)) return false;
+  const corners=[[-halfLength,-halfDepth],[halfLength,-halfDepth],[halfLength,halfDepth],[-halfLength,halfDepth]];
+  const distance=(p,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+  for(let i=0;i<ctx.samples.length;i++){
+    const sa=ctx.samples[i],sb=ctx.samples[(i+1)%ctx.samples.length];
+    const local=p=>[(p.x-x)*tangent.x+(p.z-z)*tangent.z,(p.x-x)*normal.x+(p.z-z)*normal.z];
+    const a=local(sa.pos),b=local(sb.pos),radius=Math.max(sa.bound,sb.bound)+margin;
+    if(Math.min(a[0],b[0])>halfLength+radius||Math.max(a[0],b[0])<-halfLength-radius||Math.min(a[1],b[1])>halfDepth+radius||Math.max(a[1],b[1])<-halfDepth-radius)continue;
+    // Slab clipping catches a segment whose endpoints lie outside opposite edges.
+    let lo=0,hi=1;
+    for(let k=0;k<2;k++){const h=k?halfDepth:halfLength,d=b[k]-a[k];if(Math.abs(d)<1e-10){if(Math.abs(a[k])>h){lo=2;break;}}else{const t1=(-h-a[k])/d,t2=(h-a[k])/d;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));}}
+    if(lo<=hi)return false;
+    const pointBox=p=>Math.hypot(Math.max(0,Math.abs(p[0])-halfLength),Math.max(0,Math.abs(p[1])-halfDepth));
+    if(Math.min(pointBox(a),pointBox(b),...corners.map(p=>distance(p,a,b)))<radius)return false;
   }
   return true;
+}
+// A level platform with a closed, terrain-following foundation, not floating legs.
+function foundation(ctx,g){
+  const f=g.userData.footprint,nx=Math.ceil(f.halfLength*2/5),nz=Math.ceil(f.halfDepth*2/5),positions=[],indices=[],contacts=[];
+  g.updateMatrix();const world=new THREE.Vector3();
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const x=-f.halfLength+i/nx*f.halfLength*2,z=-f.halfDepth+j/nz*f.halfDepth*2;
+    world.set(x,0,z).applyMatrix4(g.matrix);const bottom=ctx.groundAt(world.x,world.z)-.18-g.position.y;
+    positions.push(x,-.02,z,x,bottom,z);contacts.push([world.x,bottom+g.position.y,world.z]);
+  }
+  const stride=nx+1;
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+    const a=(j*stride+i)*2,b=a+2,c=a+stride*2,d=c+2;
+    indices.push(a,c,b,b,c,d,a+1,b+1,c+1,b+1,d+1,c+1);
+  }
+  const edge=[];for(let i=0;i<=nx;i++)edge.push(i*2);for(let j=1;j<=nz;j++)edge.push((j*stride+nx)*2);for(let i=nx-1;i>=0;i--)edge.push((nz*stride+i)*2);for(let j=nz-1;j>0;j--)edge.push(j*stride*2);
+  for(let i=0;i<edge.length;i++){const a=edge[i],b=edge[(i+1)%edge.length];indices.push(a,b,a+1,b,b+1,a+1);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material(0x9e9683));mesh.name='Terrain-following estimated foundation';mesh.receiveShadow=true;g.add(mesh);g.userData.foundationContacts=contacts;
 }
 function reservationAt(r, x, z, margin = 0) {
   const dx = x - r.x, dz = z - r.z;
@@ -71,7 +95,7 @@ function site(ctx, reservations, distance, side, offset, halfLength, halfDepth) 
     const group = new THREE.Group();
     // Level estimated foundations slightly above the tallest footprint corner.
     const ground = [];
-    for (const a of [-halfLength, 0, halfLength]) for (const d of [-halfDepth, 0, halfDepth])
+    for (let a=-halfLength;a<=halfLength+.01;a+=2*halfLength/Math.ceil(2*halfLength/5)) for (let d=-halfDepth;d<=halfDepth+.01;d+=2*halfDepth/Math.ceil(2*halfDepth/5))
       ground.push(ctx.groundAt(x + s.tangent.x * a + s.normal.x * d, z + s.tangent.z * a + s.normal.z * d));
     group.position.set(x, Math.max(...ground) + 0.03, z);
     group.rotation.y = Math.atan2(s.tangent.x, s.tangent.z) + Math.PI / 2;
@@ -157,7 +181,15 @@ function tower(ctx, reservations, high) {
   instances(d, BOX, metal, rails, 'Tower balcony balusters');
   d.position.copy(g.position); d.rotation.copy(g.rotation); high.add(d);
   // Authored tent-like radial sail roof; no copied architectural mesh.
-  cylinder(1.8, 17.2, 4.7, 39.6, stone);
+  const roofPositions=[],roofIndices=[],sectors=64,rings=8;
+  for(let ring=0;ring<=rings;ring++)for(let i=0;i<=sectors;i++){
+    const a=i/sectors*Math.PI*2,r=ring/rings*17.2;
+    const y=42.4-4.6*Math.pow(r/17.2,.65)+Math.pow(r/17.2,2)*(.6+.75*Math.cos(a*8));
+    roofPositions.push(Math.cos(a)*r,y,Math.sin(a)*r);
+  }
+  for(let j=0;j<rings;j++)for(let i=0;i<sectors;i++){const a=j*(sectors+1)+i,b=a+1,c=a+sectors+1;roofIndices.push(a,c,b,b,c,c+1);}
+  const roofGeo=new THREE.BufferGeometry();roofGeo.setAttribute('position',new THREE.Float32BufferAttribute(roofPositions,3));roofGeo.setIndex(roofIndices);roofGeo.computeVertexNormals();
+  const roof=new THREE.Mesh(roofGeo,material(0xe8dfc8,{side:THREE.DoubleSide}));roof.name='Original radial tensile sail canopy';roof.castShadow=true;g.add(roof);
   cylinder(0.16, 0.16, 7, 43, metal);
   g.userData.levels = 8;
 }
@@ -195,8 +227,8 @@ function grandstand(ctx, reservations, high, distance, side, length, name) {
   const modules = Math.max(2, Math.round(length / 25)), moduleWidth = length / modules;
   for (let i = 0; i < modules; i++) {
     const x = -length / 2 + moduleWidth * (i + 0.5);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4, 1, true), canopy);
-    roof.scale.set(moduleWidth * 0.73, 3.1, 22.8); roof.rotation.y = Math.PI / 4;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4, 1, true).rotateY(Math.PI / 4), canopy);
+    roof.scale.set(moduleWidth * 0.73, 3.1, 22.8);
     roof.position.set(x, 14.1, -1); roof.castShadow = true; g.add(roof);
   }
   const detail = new THREE.Group(); detail.name = `Bahrain — ${name} rail detail`;
@@ -208,6 +240,19 @@ function grandstand(ctx, reservations, high, distance, side, length, name) {
   box(detail, steel, [length, 0.1, 0.1], [0, 2.2, 13.4]);
   instances(detail, BOX, steel, rails, 'Terrace side handrail posts');
   detail.position.copy(g.position); detail.rotation.copy(g.rotation); high.add(detail);
+}
+
+function oasisComplex(ctx,reservations,high){
+  let g;
+  for(const distance of [2290,2450,2180,2600])for(const offset of [123,148,178]){if(g)break;g=site(ctx,reservations,distance,1,offset,72,16);}
+  if(!g)return;
+  g.name='Bahrain — estimated Oasis support-race pit complex';g.userData.supportGarageBays=16;
+  const wall=material(0xd7cdb4),roof=material(0xebe4d0),door=material(0x687075),glass=material(0x334a56),trim=material(0xa83f43);
+  box(g,wall,[136,6.6,19],[0,3.3,-2]);box(g,roof,[140,.45,24],[0,6.85,-2]);
+  const doors=[],windows=[],shades=[],posts=[],slats=[];
+  for(let i=0;i<16;i++){const x=-63.75+i*8.5;doors.push({position:[x,1.9,7.65],scale:[6.9,3.7,.18]});windows.push({position:[x,5.3,7.7],scale:[6.7,1.1,.15]});shades.push({position:[x,4,10],scale:[7.8,.18,4.8]});posts.push({position:[x-3.5,2,12],scale:[.18,4,.18]});for(let j=0;j<8;j++)slats.push({position:[x,.4+j*.4,7.8],scale:[6.7,.045,.08]});}
+  instances(g,BOX,door,doors,'16 estimated support garages');instances(g,BOX,glass,windows,'Support-paddock clerestory glazing');instances(g,BOX,roof,shades,'Support-garage shade awnings');instances(g,BOX,trim,posts,'Grounded support canopy posts');
+  const detail=new THREE.Group();detail.name='Bahrain — Oasis shutter detail';instances(detail,BOX,roof,slats,'Support garage shutter slats');detail.position.copy(g.position);detail.rotation.copy(g.rotation);high.add(detail);
 }
 
 function desert(ctx, reservations, high) {
@@ -360,6 +405,8 @@ export function bahrainDetail(ctx) {
   grandstand(ctx,reservations,high,640,-1,95,'Turn 1');
   grandstand(ctx,reservations,high,2290,1,65,'infield');
   grandstand(ctx,reservations,high,4610,-1,74,'final sector');
+  oasisComplex(ctx,reservations,high);
+  for(const g of ctx.group.children.filter(o=>o.userData.footprint))foundation(ctx,g);
   runoff(ctx); desert(ctx,reservations,high); lighting(ctx,reservations,high); catchFences(ctx,high);
   ctx.group.userData.bahrainDetail = true;
   ctx.group.userData.reservations = reservations;
