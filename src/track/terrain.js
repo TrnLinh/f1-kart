@@ -6,8 +6,10 @@ import { runoffGroundHeight } from "./runoff.js";
 function createRasterTerrain(trackData, theme, field) {
   const options = trackData.layout.terrainOptions ?? {};
   const tint = options.tint ?? theme.grass;
-  const baseHeight = runoffGroundHeight(rasterHeightAt(field), trackData.runoff);
-  const heightAt = roadGroundHeight(trackData.samples, baseHeight, trackData.halfWidth);
+  const rasterHeight = runoffGroundHeight(rasterHeightAt(field), trackData.runoff);
+  const baseHeight = options.transformHeight?.(rasterHeight, trackData) ?? rasterHeight;
+  const corridorHeight = roadGroundHeight(trackData.samples, baseHeight, trackData.halfWidth);
+  const heightAt = options.fitHeight?.(corridorHeight, trackData, baseHeight) ?? corridorHeight;
   // The road query keeps its original vertical profile. The rendered ground
   // must also remain below the connected escape surface after corridor blending.
   const displayHeight = runoffGroundHeight(heightAt, trackData.runoff);
@@ -33,8 +35,14 @@ function createRasterTerrain(trackData, theme, field) {
   }
   geo.setAttribute("uv1", new THREE.BufferAttribute(detailUv, 2));
   geo.computeVertexNormals();
+  const pendingTextures = [];
+  const loadTexture = url => {
+    let loaded;
+    pendingTextures.push(new Promise(resolve => { loaded = resolve; }));
+    return new THREE.TextureLoader().load(url, loaded, undefined, loaded);
+  };
   const texture = typeof document === "undefined" || !options.imageryUrl ? null :
-    new THREE.TextureLoader().load(options.imageryUrl);
+    loadTexture(options.imageryUrl);
   if (texture) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
@@ -42,7 +50,7 @@ function createRasterTerrain(trackData, theme, field) {
   const mat = new THREE.MeshStandardMaterial({ color: texture ? 0xffffff : tint,
     map: texture, roughness: 1, metalness: 0 });
   if (texture && options.surfaceUrl) {
-    const surfaces = new THREE.TextureLoader().load(options.surfaceUrl);
+    const surfaces = loadTexture(options.surfaceUrl);
     surfaces.colorSpace = THREE.SRGBColorSpace;
     surfaces.anisotropy = 8;
     mat.bumpMap = makeGroundDetailTexture();
@@ -84,7 +92,7 @@ function createRasterTerrain(trackData, theme, field) {
   const far = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: tint, roughness: 1 }));
   far.position.set(minX + width / 2, Math.min(...field.heights) - 10, minZ + depth / 2);
   mesh.add(far);
-  return { mesh, heightAt, baseHeight };
+  return { mesh, heightAt, baseHeight, ready: Promise.all(pendingTextures) };
 }
 
 // Ground that follows the track: inverse-distance-weighted blend of nearby
