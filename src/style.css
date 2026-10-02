@@ -344,6 +344,10 @@ body {
 
 .menu-side {
   width: 300px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -353,24 +357,36 @@ body {
   overflow: hidden;
 }
 
-.car-viewer {
-  flex: 1;
-  min-height: 300px;
+.track-viewer {
+  height: 340px;
+  width: 100%;
+  overflow: hidden;
 }
 
-.car-viewer canvas {
+.track-viewer canvas {
   width: 100%;
   height: 100%;
   display: block;
 }
 
-.car-viewer-label {
-  padding: 10px 16px 14px;
-  font-size: 14px;
+.track-viewer-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.track-viewer-label {
+  font-size: 10px;
   font-weight: 900;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.18em;
   opacity: 0.7;
 }
+
+.track-viewer-name { font-size: 22px; }
+.track-viewer-meta { font-size: 13px; opacity: .65; }
+.track-card.previewing { border-color: var(--card-accent); }
 
 @media (max-width: 1100px) {
   .menu-grid {

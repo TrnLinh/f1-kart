@@ -1,6 +1,6 @@
 import { TRACKS } from "./track/layouts.js";
 import { loadBest, formatTime } from "./timing.js";
-import { createCarViewer } from "./carViewer.js";
+import { createTrackViewer } from "./trackViewer.js";
 import { seasonLabel, precisionLabel, escapeHtml } from "./track/metadata.js";
 
 function polylineLength(points) {
@@ -64,8 +64,12 @@ export function createMenu(
     <div class="menu-body">
       <div class="menu-grid"></div>
       <aside class="menu-side">
-        <div class="car-viewer"></div>
-        <div class="car-viewer-label">SHOWCAR</div>
+        <div class="track-viewer" role="img" aria-label="Circuit overview"></div>
+        <div class="track-viewer-caption">
+          <span class="track-viewer-label">CIRCUIT PREVIEW</span>
+          <strong class="track-viewer-name"></strong>
+          <span class="track-viewer-meta"></span>
+        </div>
       </aside>
     </div>
     <div class="menu-footer">
@@ -78,11 +82,21 @@ export function createMenu(
     </div>
   `;
   const grid = el.querySelector(".menu-grid");
+  root.appendChild(el);
+  const viewer = createTrackViewer(el.querySelector(".track-viewer"));
+  const previewTrack = track => {
+    viewer.setTrack(track);
+    el.querySelector('.track-viewer-name').textContent = `${track.flag} ${track.name}`;
+    el.querySelector('.track-viewer-meta').textContent = `${(polylineLength(track.points)/1000).toFixed(2)} km · ${seasonLabel(track)}`;
+    el.querySelector('.track-viewer').setAttribute('aria-label', `${track.name} circuit and surroundings`);
+    for(const card of grid.children)card.classList.toggle('previewing',card.dataset.track===track.id);
+  };
 
   for (const track of TRACKS) {
     const best = loadBest(track.timingId ?? track.id);
     const card = document.createElement("button");
     card.className = "track-card";
+    card.dataset.track = track.id;
     card.title = precisionLabel(track);
     card.innerHTML = `
       <canvas width="240" height="170"></canvas>
@@ -97,9 +111,8 @@ export function createMenu(
     card.style.setProperty("--card-accent", accentCss);
     drawMiniLayout(card.querySelector("canvas"), track.points, accentCss);
     card.addEventListener("click", () => onSelect(track));
-    card.addEventListener("mouseenter", () =>
-      viewer.setLivery({ body: track.theme.accent })
-    );
+    card.addEventListener("mouseenter", () => previewTrack(track));
+    card.addEventListener("focus", () => previewTrack(track));
     card.style.setProperty("--i", grid.children.length);
     grid.appendChild(card);
   }
@@ -115,10 +128,7 @@ export function createMenu(
     });
   }
 
-  const viewer = createCarViewer(el.querySelector(".car-viewer"));
-  viewer.setLivery({ body: TRACKS[0].theme.accent });
-
-  root.appendChild(el);
+  previewTrack(TRACKS[0]);
   return {
     dispose() {
       viewer.dispose();
