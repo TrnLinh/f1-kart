@@ -72,7 +72,7 @@ try {
       } finally { g.pipeline.render = render; }
     });
     if (!Object.values(report.tiers[quality].controls).every(Boolean)) throw new Error(`Manual control smoke failed: ${JSON.stringify(report.tiers[quality].controls)}`);
-    for (const [name, distance] of [['pits', 80], ['first-chicane', 580], ['lesmo', 2200], ['ascari', 3600], ['alboreto', 4900]]) {
+    for (const [name, distance] of [['finish-landmarks', 5760], ['pits', 80], ['first-chicane', 580], ['lesmo', 2200], ['historic-flyover', 3170], ['ascari', 3600], ['alboreto', 4900]]) {
       await page.evaluate(distance => {
         const g = window.__game(), sample = g.track.samples.reduce((a, b) => Math.abs(a.dist - distance) < Math.abs(b.dist - distance) ? a : b);
         const heading = Math.atan2(sample.tangent.x, sample.tangent.z);

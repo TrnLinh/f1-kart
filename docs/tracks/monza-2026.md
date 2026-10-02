@@ -14,7 +14,7 @@ bare-earth raster, orthophoto, digitized building footprints or race-day barrier
 | [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits/blob/master/circuits/it-1922.geojson) | Existing `scratch/it-1922.geojson`, 124 distinct WGS84 longitude/latitude vertices, covers 9.280697–9.296856E and 45.611858–45.631364N. | MIT, copyright Tomislav Bacinger. Trace survey/acquisition date unknown. Hash in JSON; layout not verified against licensed current imagery. |
 | [OpenTopoData Mapzen documentation](https://www.opentopodata.org/datasets/mapzen/) | Existing 136-value `scratch/elev-monza.json`; exact original query locations reproduced and SHA-256 fingerprint verified. Documentation describes a composite global DEM provided at 1 arc-second, sometimes interpolated from coarser sources. | API documentation identifies its service dataset as Mapzen v1.1 downloaded May 2020. Our inherited cache acquisition date and component DEM provenance remain unknown. Vertical datum unverified. This does not establish 2026 bare-earth or road accuracy. |
 | [Official Monza park description](https://www.monzanet.it/parco-di-monza/) | Supports the circuit's mature park setting. Used for authored broadleaf forest rather than mapped individual trees. | Reference facts only; tree positions/species proportions are estimates. |
-| [Official historic banking description](https://www.monzanet.it/sopraelevata-monza/) | Surviving 1955 structure: approximately 320m-radius semicircles, 875m straights and 80% maximum grade. We author a partial southern remnant using a 320m radius and curved rise to that maximum grade. | Position, 14m width and represented extent are estimates. No assertion of mapped 2026 geometry; no modern drivable oval or flyover simulated. |
+| [Official historic banking description](https://www.monzanet.it/sopraelevata-monza/) | Surviving 1955 structure: approximately 320m-radius semicircles, 875m straights and 80% maximum grade. We author a partial southern remnant using a 320m radius and curved rise to that maximum grade. | Position, 14m width and represented extent are estimates. No assertion of mapped 2026 geometry or modern drivable oval. The 2026-10-02 photo review adds an estimated visual flyover before Ascari. |
 | [Lombardia DTM5 metadata](https://www.geoportale.regione.lombardia.it/en/metadati?_detailSheetMetadata_WAR_gptmetadataportlet_identifier=r_lombar%3Adfc98d60-5f02-4a2b-8113-5ad24cc53a9c&_jsfBridgeRedirect=true&p_p_id=detailSheetMetadata_WAR_gptmetadataportlet&p_p_lifecycle=0&p_p_mode=view&p_p_state=normal) and [service metadata](https://www.cartografia.servizirl.it/arcgis/rest/services/wms/DTM5_RL_wms/MapServer) | Promising regional CC BY 4.0 bare-earth terrain, 5m grid, 2015 edition, EPSG:32632 metre coordinates; regional extent covers Monza. Source composed mainly from DBT mapping with some river LiDAR/older CTR. | Not acquired or redistributed. Local requests repeatedly timed out. REST raster layer 2 is explicitly hillshade (`DTM5x5 - Ombre`), not a numeric DEM export. Metadata gives no verified vertical datum for this use. Do not decode hillshade as elevation or claim 5m terrain in the game. |
 
 An attempted bounded Overpass raceway query did not yield a usable result.
@@ -66,12 +66,14 @@ canopies, a roof/foundation and supported red-seated stands with separate terrac
 aisles and roof beams. Pit length 264m, stand placements/heights, foundations,
 tree locations and southern banking origin are visual estimates. The pit lane
 is not a separate drivable route. Wider event runoff, accurate Armco gaps, crowds,
-track furniture, pit traffic, mapped forest boundaries and the historic flyover
-remain outside this bounded reconstruction.
+track furniture, pit traffic and mapped forest boundaries remain outside this
+bounded reconstruction. The [2026 photo review](monza-photo-review-2026.md) adds
+the rounded control tower, suspended podium and historic oval flyover using
+operator references, full footprint checks and independently grounded supports.
 
 ## Validation
 
-- `npx vitest run tests/monza-geography.test.js`: two tests pass, verifying metre
+- `npx vitest run tests/monza-geography.test.js`: four tests pass, verifying metre
   scale/metadata, retained coarse heights, deterministic placements, clearance,
   landmarks, instancing budget and registered high-tier visibility.
 - `node scripts/check-monza.mjs --isolated` against this worktree's Vite server

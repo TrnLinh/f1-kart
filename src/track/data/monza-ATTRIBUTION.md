@@ -23,6 +23,12 @@ does not identify which component provided each elevation; these credits retain
 the relevant provider attribution rather than asserting a specific component.
 Provider terms and attribution: [Tilezen source notices](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
+The 2026-10-02 surrounding-landmark pass uses operator/ACI 2026 maps and
+operator photos as reference facts only. Added control tower, suspended podium
+and historic flyover meshes are original procedural estimates. Dimensions and
+precise positions are not surveyed. Source links and comparisons are documented
+in `docs/tracks/monza-photo-review-2026.md`.
+
 No Lombardia terrain, official F1/Monza artwork, commercial imagery or OSM
 geometry is redistributed. No source organisation endorses this reconstruction.
 

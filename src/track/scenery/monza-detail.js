@@ -2,6 +2,7 @@
 // not digitized footprints. No image or commercial 3D model is embedded.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { monzaPhotoLandmarks } from './monza-photo-landmarks.js';
 
 const standard = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
 function box(group, material, size, position) {
@@ -218,6 +219,7 @@ function historicBanking(ctx, reservations) {
 export function monzaDetail(ctx) {
   const reservations = [];
   ctx.group.name = 'Monza — procedural park reconstruction';
+  monzaPhotoLandmarks(ctx, reservations);
   pits(ctx, reservations);
   stand(ctx, reservations, 65, -1, 108);
   stand(ctx, reservations, 350, -1, 86);
