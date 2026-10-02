@@ -10,7 +10,64 @@ locally: Monza, Monaco, Silverstone, Suzuka, Singapore, Bahrain, Interlagos, Qat
 circuits are available. Monaco's follow-up animated sea/yacht pass is integrated,
 with 57 vessels, open water, piers, quays and breakwaters. The initial circuit work is complete; the follow-up fixes and audit below are also integrated locally.
 
-## Latest follow-up — widths, runoff, Monaco and grandstands
+## Latest follow-up — internet photos, maps and all-circuit surroundings
+
+The user requested the same photo → layout → surroundings workflow for every
+track. Agents inspected primary operator/architect/FIA photographs and maps in
+retained per-track branches/worktrees. Ten track updates are integrated locally;
+Spa's completed road, assets, forest and barriers remain unchanged. See the
+[all-circuit review](docs/tracks/photo-review-2026.md) for changes, primary
+sources, publication dates and remaining accuracy limits.
+
+- Monza: rounded finish tower, suspended podium and historic oval flyover.
+- Silverstone: Hilton/80m bridge, all 60 Escapade units and The Gallery.
+- Suzuka: stepped, grounded pit terraces/48 garage bays, control tower,
+  Center House/connector, team offices and terrain-following paddock paving.
+- Bahrain/Interlagos/Qatar: Oasis garages/tower roof; hospitality centre and
+  grounded structures; pit balconies, media centre and Turn 1 viewing hill.
+- COTA/Jeddah/Singapore: amphitheatre seating/stage alignment; five marina
+  fingers/50 yachts; ArtScience Museum and Helix Bridge.
+- Monaco: v4 Casino/main frontage follows mapped northwest orientation, with
+  original domes, clock, arches, columns, decorated sides and lettering.
+  Café/square positions use mapped references. Complete OSM route/building/square
+  XML and coordinate comparisons are pinned with ODbL notices. The retained
+  Casino/Spélugues/Nouvelle road trace agrees with mapped source nodes within
+  approximately 0.13–2.5m of the 3m samples; no road/profile/timing rewrite.
+  The chicane is now a compact estimated 87×42m apron, short low blocks/tyres and
+  plain guidance paint. Twelve original terraced basement/frontage masses cover
+  the artificial bare hillside beside the preserved uphill street. All road and
+  escape envelopes clear the new masses. Architecture and terrain remain estimates.
+- Menu: the tiny showcar panel is replaced with a 340px circuit/terrain/scenery
+  overview; hover/focus selects it, camera-space bounds fit all 11 layouts, and
+  terrain images trigger guarded rerender after loading. Delayed Spa images do
+  not repaint another selected track. Renderer/context lifecycle is bounded.
+
+Final integration validation: 124 tests in 29 files pass, production build passes
+with preserved output (JS 2549.93KB / 869.68KB gzip; existing Vite chunk advisory).
+All 11 full fixed-step laps, saved timing, actual keyboard controls, rendered
+asphalt edges and high→low→high restoration pass with zero page/asset errors.
+Monaco remains 111.233s / 3321.237m; revised-apron driving reaches its outer wall,
+rejoins, prevents nose penetration and preserves correct invalid-lap/reset/best
+behavior with 0m floor-query mismatch. Actual Casino vertices have at least 7.97m
+road-boundary clearance. Menu returns still reach 2 buffers/21 textures on the
+main renderer. Spa protected files show no diff against 022618a.
+
+Reports: `scratch/photo-review-integrated-2026/combined-report.json`,
+`scratch/photo-review-integrated-2026/silverstone/*-grounded-*.png`,
+`scratch/photo-review-switching-2026/`, `scratch/circuit-preview-2026/final/`,
+`scratch/monaco-casino-v4/`, and each worker's retained photo-review scratch.
+The complete 2026 Monaco media kit is in
+`scratch/monaco-photo-references-2026/`; an older interrupted download remains
+preserved and was not used. No file/worktree/branch/Blender deletion or remote
+push occurred. Shared preview work is `b5f1b46`; shared height/loading hooks are
+`02ae81d`; final Monaco wiring is `5548447` (retained Monaco equivalent `bb8fe6b`).
+Source SHA history per track is recorded in the retained branch table below.
+
+Architectural dimensions, local widths and many functional runoff polygons remain
+unverified. This pass is not photogrammetry or a claim of exact 2026 race-day edges.
+The earlier width/runoff inventory still records the named remaining escape gaps.
+
+## Earlier follow-up — widths, runoff, Monaco and grandstands
 
 The user's two audit questions are resolved in
 [width-runoff-audit-2026.md](docs/tracks/width-runoff-audit-2026.md), with primary
@@ -119,17 +176,17 @@ The coordinator integrates owned commits by cherry-picking; no branch was remove
 | Directory | Branch | Owned deliverable |
 | --- | --- | --- |
 | spa | tracks/spa-complete-2026 | 022618a — protected baseline |
-| silverstone | tracks/silverstone-2026 | 41f7933 + c14b1a3 — 15m width |
-| monza | tracks/monza-2026 | 8f9fc52 |
-| interlagos | tracks/interlagos-2026 | c67343b + 70fba08 — 12m width |
-| monaco | tracks/monaco-2026 | 35a9ddb + da65632 + ae8c072 + 90fbaeb — integrated city/tunnel/refuge |
-| monaco-city | tracks/monaco-city-detail-2026 | cdc26e7 — city/landmarks |
-| suzuka | tracks/suzuka-2026 | 728a3ec |
-| qatar | tracks/qatar-2026 | c5a8c9a |
-| singapore | tracks/singapore-2026 | 2926a31 + e501c81 — stand orientation |
-| cota | tracks/cota-2026 | 2f307c9 + 35ee533 — grounded stands |
-| bahrain | tracks/bahrain-2026 | 5903081 + 97ea3aa — 14m GP width |
-| jeddah | tracks/jeddah-2026 | 234c9d3 + d30ba1e + 909e6b7 — stands/audit |
+| silverstone | tracks/silverstone-2026 | 41f7933 + c14b1a3 + 653e701 — width/hotel/bridge/Escapade |
+| monza | tracks/monza-2026 | 8f9fc52 + ae7383b — tower/podium/flyover |
+| interlagos | tracks/interlagos-2026 | c67343b + 70fba08 + 461d6dc — width/hospitality/grounding |
+| monaco | tracks/monaco-2026 | 35a9ddb + da65632 + ae8c072 + 90fbaeb + c3dff7f + bb8fe6b — city/tunnel/refuge/Casino/apron |
+| monaco-city | tracks/monaco-city-detail-2026 | cdc26e7 + 253d3ea — city/ornate Casino module |
+| suzuka | tracks/suzuka-2026 | 728a3ec + 54326bd + 4203a8c + 39d72cf — stepped pit/paddock |
+| qatar | tracks/qatar-2026 | c5a8c9a + 3338e15 — pit/media/Turn 1 hill |
+| singapore | tracks/singapore-2026 | 2926a31 + e501c81 + a8b0ad8 — stands/ArtScience/Helix |
+| cota | tracks/cota-2026 | 2f307c9 + 35ee533 + 1348a8e — grounded stands/amphitheatre |
+| bahrain | tracks/bahrain-2026 | 5903081 + 97ea3aa + 15e105d — width/Oasis/tower/grounding |
+| jeddah | tracks/jeddah-2026 | 234c9d3 + d30ba1e + 909e6b7 + 2d750a0 — stands/marina |
 
 Worker branches may include shared prerequisite cherry-picks. Cherry-pick only
 new owned commits when continuing, not their whole prerequisite history.

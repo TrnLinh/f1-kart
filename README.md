@@ -9,23 +9,29 @@ Terrain evidence varies by circuit: Spa, Silverstone, Suzuka and COTA use numeri
 regional terrain grids; other settings use explicitly labelled coarse or synthetic
 terrain. The 2026 target label does not establish surveyed race-day geometry.
 
+The [photo/map review](docs/tracks/photo-review-2026.md) records the latest
+source-supported surroundings pass across all eleven circuits: ten updated,
+completed Spa preserved. Monaco's Casino Square placement, ornate Casino and
+compact chicane apron are corrected. The menu preview now shows each circuit,
+terrain and surroundings, selected by hover or keyboard focus.
+
 ## Circuits
 
 Lengths below are the rendered spline lengths, rounded to 0.1 km.
 
 | Circuit | Rendered length | Setting and terrain |
 | --- | --- | --- |
-| 🇮🇹 [Monza](docs/tracks/monza-2026.md) | 5.8 km | Park forest, pits, stands and estimated historic banking; coarse road heights |
+| 🇮🇹 [Monza](docs/tracks/monza-2026.md) | 5.8 km | Park forest, pits, finish tower/podium and historic oval flyover; coarse road heights |
 | 🇲🇨 [Monaco](docs/tracks/monaco-2026.md) | 3.3 km | 1,144 apartments, seven landmarks, curved tunnel and connected escape refuge; animated Mediterranean and 57 yachts |
-| 🇬🇧 [Silverstone](docs/tracks/silverstone-2026.md) | 5.9 km | Wing, garage bays and stands; 2019 Environment Agency terrain |
-| 🇯🇵 [Suzuka](docs/tracks/suzuka-2026.md) | 5.8 km | Working overpass, pits, stands and Circuit Wheel; GSI terrain |
+| 🇬🇧 [Silverstone](docs/tracks/silverstone-2026.md) | 5.9 km | Wing, Hilton/bridge, Escapade residences and stands; 2019 Environment Agency terrain |
+| 🇯🇵 [Suzuka](docs/tracks/suzuka-2026.md) | 5.8 km | Working overpass, stepped pits, Center House/control tower and Circuit Wheel; GSI terrain |
 | 🇧🇪 Spa-Francorchamps | 7.0 km | Wallonia terrain, licensed 2026 imagery, mixed forest and detailed Blender landmarks |
-| 🇸🇬 [Singapore](docs/tracks/singapore-2026.md) | 4.9 km | Current long-straight topology, skyline and Flyer at night; coarse heights |
-| 🇧🇭 [Bahrain / Sakhir](docs/tracks/bahrain-2026.md) | 5.4 km | Sakhir Tower, garages, palms and desert runoff; coarse heights |
-| 🇧🇷 [Interlagos](docs/tracks/interlagos-2026.md) | 4.3 km | Hills, detailed pits, stands and urban surroundings; coarse heights |
-| 🇶🇦 [Lusail / Qatar](docs/tracks/qatar-2026.md) | 5.4 km | Floodlit pits, grandstands and desert runoff; synthetic flat ground |
-| 🇺🇸 [Circuit of the Americas](docs/tracks/cota-2026.md) | 5.5 km | Turn 1 climb, observation tower and stadium; 2017 USGS terrain |
-| 🇸🇦 [Jeddah Corniche](docs/tracks/jeddah-2026.md) | 6.2 km | Coastal night circuit, garages, skyline and fencing; synthetic flat ground |
+| 🇸🇬 [Singapore](docs/tracks/singapore-2026.md) | 4.9 km | Current long-straight topology, ArtScience/Helix, skyline and Flyer; coarse heights |
+| 🇧🇭 [Bahrain / Sakhir](docs/tracks/bahrain-2026.md) | 5.4 km | Sakhir Tower/sail roof, Oasis garages, palms and desert runoff; coarse heights |
+| 🇧🇷 [Interlagos](docs/tracks/interlagos-2026.md) | 4.3 km | Hills, pits/hospitality centre, stands and urban surroundings; coarse heights |
+| 🇶🇦 [Lusail / Qatar](docs/tracks/qatar-2026.md) | 5.4 km | Floodlit pit balconies, media centre and Turn 1 hill; synthetic flat ground |
+| 🇺🇸 [Circuit of the Americas](docs/tracks/cota-2026.md) | 5.5 km | Turn 1 climb, observation tower and red amphitheatre fan; 2017 USGS terrain |
+| 🇸🇦 [Jeddah Corniche](docs/tracks/jeddah-2026.md) | 6.2 km | Coastal night circuit, northern marina/50 yachts, skyline and fencing; synthetic flat ground |
 
 Track notes record source dates, licences, coordinate frames, assumptions and
 2026 event/layout verification. Scenery footprints, building details, road widths,

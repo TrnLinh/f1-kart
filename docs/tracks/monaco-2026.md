@@ -185,3 +185,15 @@ were inspected. The marine view's 129 calls / 1,465,073 triangles / 98 geometrie
 23 textures count the complete render pipeline, including shadows/composer;
 these are not an FPS or GPU benchmark. This scene is a stylized geographic
 fallback, with approximate synthetic slopes between stacked streets.
+
+## Photo/map correction follow-up — 2026-10-02
+
+The [new source comparison](monaco-photo-review-2026.md) records the corrected
+Casino frontage/square/Café, ornate Casino and compact chicane apron with
+estimated terraced city basements. The v4 landmark/reference dataset pins OSM
+objects under ODbL; the older v3 landmark artifact is preserved. Road coordinates,
+coarse heights, width/timing, tunnel camera, ocean and 57 yachts remain intact.
+Actual all-road/all-apron clearance, Casino visibility, escape/rejoin/collision
+and invalid-lap checks pass on the integrated root. The wider all-circuit photo
+pass and fitted menu preview are documented in the current HANDOFF. Earlier
+scene counts and screenshots above are historical, not the latest v4 visuals.

@@ -159,6 +159,21 @@ The source explicitly lists 14–22m for the 5.412km GP layout; Inner/Outer layo
 figures are not substituted. No map/photograph artwork is distributed. Local
 2026 widths remain unverified; timing uses a separate width-v2 namespace.
 
+## Primary photo/map comparison — 2026-10-02
+
+[FIA's 10 April 2025 GP map](https://www.fia.com/system/files/decision-document/2025_sakhir_event_-_circuit_map_-_bahrain_2025.pdf)
+informed the unchanged GP topology comparison. The
+[promoter's 2018 media kit, hosted by FIA](https://www.fia.com/sites/default/files/2018_fia_f1_bahrain_grand_prix_media_kit.pdf)
+informed the missing Oasis support-race pit complex. BIC's March 2021 tower
+article/photo above informed the original radial sail-canopy replacement.
+Reference publication dates differ from the 2026 target; acquisition/survey
+scale, architectural dimensions and current support-building footprint remain
+unknown. New building dimensions and placement, the roof membrane and concrete
+foundations are original code-native visual estimates. Foundations follow the
+existing synthetic ground, not newly measured terrain. Photographs/maps are
+reference-only; their artwork, branding, videos and textures are not embedded
+or redistributed. See `docs/tracks/bahrain-photo-review-2026.md` for comparison.
+
 ---
 
 ## Circuit of the Americas / United States GP (2026 target)
@@ -258,6 +273,21 @@ operator's published 12m minimum within its 12–15m range:
 https://autodromodeinterlagos.prefeitura.sp.gov.br/pistaoficial
 No operator artwork or local surveyed edge data is bundled. Local widths remain
 unverified; timing uses a separate width-v2 namespace.
+
+## Primary photo and setting review — 2026-10-02
+
+[FIA's 2025 race preview and historical race photograph](https://www.fia.com/news/f1-2025-sao-paulo-grand-prix-preview)
+inform the yellow/green kerb treatment. The
+[5 November 2025 FIA circuit map](https://www.fia.com/system/files/decision-document/2025_sao_paulo_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_quarantine_zone_and_red_zones_map.pdf)
+is a reference-only comparison of unchanged broad GP topology. The municipal
+[May 2025 works description](https://autodromodeinterlagos.prefeitura.sp.gov.br/w/com-investimento-de-r-163-6-milh%C3%B5es-e-pista-totalmente-recapeada-prefeitura-apresenta-aut%C3%B3dromo-mais-moderno)
+and [October 2025 update](https://prefeitura.sp.gov.br/web/obras/w/prefeitura-investe-quase-r-500-milh%C3%B5es-e-transforma-interlagos-em-palco-global-do-automobilismo-e-dos-festivais)
+inform an original estimated three-floor hospitality centre behind the paddock.
+Dimensions, facade, location and new terrain-following foundations are estimates;
+no published floor area, surveyed footprint or 2026 completion status is claimed.
+Reference art and imagery are not redistributed. Foundations follow the existing
+synthetic terrain. Existing horizontal CRS, unresolved vertical datum, coarse
+height cache and width-v2 timing namespace are unchanged.
 
 ---
 
@@ -471,6 +501,27 @@ Nouvelle Chicane refuge follows original estimated footprints, joins the retaine
 road heights and supplies matching graphics/physics surfaces. It invalidates
 shortcut laps. This is not an exact FIA race-day safety or rejoin reconstruction.
 
+## Photo/map correction and new OSM reference data
+
+Reviewed 2026-10-02. The complete 2026 FIA media kit was rendered locally:
+https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf
+Operator Casino photographs and the user's aerial chicane photograph are
+reference only. No copyrighted photograph or map artwork is redistributed.
+The corrected ornate Casino/frontage code, chicane apron, terraced city basements,
+paint and original window atlas remain original estimated project geometry.
+See `docs/tracks/monaco-photo-review-2026.md` for evidence, geometry and limits.
+
+The three `monaco-reference-2026-osm-*.xml.gz` artifacts are OpenStreetMap data,
+© OpenStreetMap contributors, available under the Open Database License 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+https://www.openstreetmap.org/copyright
+Their decompressed source hashes are retained in the comparison JSON. The
+derived coordinate/frontage data in `monaco-reference-comparison-2026-v4.json`
+and `monaco-landmarks-2026-v4.json` carries the same ODbL notice. This data licence
+is separate from original procedural mesh code and the original MIT road trace.
+The existing v3 artifact remains preserved. The horizontal racing route and its
+coarse heights were compared to the mapped streets and remain unchanged.
+
 ---
 
 # Monza metric trace and coarse elevation attribution
@@ -497,6 +548,12 @@ SRTM terrain data courtesy of the U.S. Geological Survey. The inherited cache
 does not identify which component provided each elevation; these credits retain
 the relevant provider attribution rather than asserting a specific component.
 Provider terms and attribution: [Tilezen source notices](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+The 2026-10-02 surrounding-landmark pass uses operator/ACI 2026 maps and
+operator photos as reference facts only. Added control tower, suspended podium
+and historic flyover meshes are original procedural estimates. Dimensions and
+precise positions are not surveyed. Source links and comparisons are documented
+in `docs/tracks/monza-photo-review-2026.md`.
 
 No Lombardia terrain, official F1/Monza artwork, commercial imagery or OSM
 geometry is redistributed. No source organisation endorses this reconstruction.
@@ -568,6 +625,22 @@ The high tier adds facade frames, individual seats, palms/scrub, stars and spars
 illustrative light pools; lamp emission is illustrative, not calibrated lux.
 This reconstruction is not affiliated with Formula 1, the FIA, or the venue.
 
+## Primary photographic/map comparison — 2026-10-02
+
+The [operator's Main Grandstand page and November 2025-path photograph](https://www.lcsc.qa/ticket/main-grandstand-3-day)
+and its [28 September 2023 renovation article/pit-lane photograph](https://qma.lcsc.qa/en/14095/NewsDtls/THE-FINAL-COUNTDOWN%3A-LUSAIL-INTERNATIONAL-CIRCUIT-REVEALS-FIRST-LOOK-AT-EXTENSIVELY-REMODELLED-VENUE)
+inform the original balcony/glazing pit facade. The
+[2025 official media kit hosted by FIA](https://www.fia.com/sites/default/files/media_kit_-_2025_qatar_grand_prix_2.pdf),
+p5/p12, informs the unchanged 402.1m/50-box reference and the broad placement
+of the missing media centre and Turn1 viewing hill. The map is diagrammatic;
+publication dates do not establish a 2026 survey. New cross sections, buildings,
+hill, planting colour, paths and terrain-following foundations are original
+code-native estimates, not measured geometry. Paths follow the feature mesh;
+foundations follow the existing estimated flat ground. No reference photograph,
+map, sponsor artwork, video, architectural asset or texture is redistributed.
+Existing CRS, flat profile, unresolved vertical datum and timing remain intact.
+See `docs/tracks/qatar-photo-review-2026.md` for comparison and limitations.
+
 ---
 
 # Silverstone terrain and trace attribution
@@ -599,6 +672,24 @@ published GP-circuit average in the operator's 2021 article:
 https://www.silverstone.co.uk/news/cycle-silverstone-and-set-your-lap-time-beatthetrack
 No article artwork or local surveyed edge data is bundled. Local widths remain
 unverified; timing uses a separate width-v2 namespace.
+
+2026-10-02 photo review: original procedural Hilton Garden Inn, its glazed
+hotel–Wing bridge, Escapade residences and The Gallery use these primary
+references for visual comparison only:
+- 2026 Silverstone venue map, p.2 (British GT visitor map, not surveyed F1 edges):
+  https://www.silverstone.co.uk/sites/default/files/pdf/British%20GT%20Entertainment%20Guide%202026.pdf
+- Hilton exterior/197-room opening article, July 2023:
+  https://stories.hilton.com/releases/hilton-garden-inn-silverstone-debuts-on-the-famous-racetrack
+- Silverstone bridge article, April 2022, documents 80m length:
+  https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre
+- Escapade British GP resort map, February 2026, numbered units 1–60:
+  https://escapade.silverstone.co.uk/sites/default/files/2026-02/Escapade%20Resort%20Map%20British%20Grand%20Prix%202026.pdf
+- Operator residence photographs:
+  https://escapade.silverstone.co.uk/stay
+No photographs, map artwork, logo, font or external model is redistributed.
+Building dimensions, coordinate placement, most facade details and bridge
+width/height are estimates; the 80m bridge length is explicitly sourced.
+See docs/tracks/silverstone-photo-review-2026.md for comparison and validation.
 
 ---
 
@@ -689,6 +780,13 @@ The historical centreline `scratch/jp-1962.geojson` is from
 It is projected into WGS84 / UTM zone 53N, resampled at approximately 20m without
 horizontal compression, and assigned smoothed DEM heights plus an estimated
 bridge. This is not a surveyed or verified 2026 road layout.
+
+The 2026-10-02 surrounding-landmark pass references the operator's February
+2024 paddock facilities photos/sections and current course guide, together with
+FIA's 2026 circuit/pit-lane drawings. Reference facts establish broad site
+relationships; landmark positions and dimensions remain estimates. All added
+architecture is original procedural geometry. No reference image or drawing
+is redistributed. Links and precision notes: `docs/tracks/suzuka-photo-review-2026.md`.
 
 Copyright (c) 2019-2025 Tomislav Bacinger
 
