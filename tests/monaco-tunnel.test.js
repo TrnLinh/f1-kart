@@ -40,10 +40,17 @@ describe('Monaco concrete tunnel and drive-in refuge',()=>{
  it('shares a triangulated drive-in surface with physics and keeps all refuge barriers off every road branch',()=>{
   const track=buildTrack(layout),ctx=createSceneryContext(layout,track,null);ctx.qualityGroups=[];monacoTunnel(ctx);
   const r=ctx.group.userData.monacoRunoff;expect(r.polygon.length).toBe(7);
-  expect(r.openings[0].side).toBe(1);expect(r.openings[0].fromDist).toBeGreaterThan(1980);expect(r.openings[0].toDist).toBeLessThan(2050);
+  expect(r.openings[0].side).toBe(1);expect(r.openings[0].fromDist).toBeGreaterThan(1980);expect(r.openings[0].toDist).toBeLessThan(2080);
   for(const p of r.polygon)expect(p.every(Number.isFinite)).toBe(true);
   for(const p of [...r.barriers,...r.chevrons])expect(footprintClear(track.samples,p.x,p.z,p.w,p.d,p.angle,.15)).toBe(true);
   expect(r.barriers.length).toBeGreaterThan(2);
+  const xs=r.polygon.map(p=>p[0]),zs=r.polygon.map(p=>p[2]);
+  const width=Math.max(...xs)-Math.min(...xs),depth=Math.max(...zs)-Math.min(...zs);
+  expect(width).toBeLessThan(90);expect(depth).toBeGreaterThan(35);expect(width/depth).toBeLessThan(2.2);
+  expect(r.barrierHeight).toBeLessThan(.7);expect(r.visualRevision).toBe('nouvelle-chicane-apron-2026-v4');
+  expect(r.tyreBeds.length).toBeGreaterThan(0);
+  for(const b of r.tyreBeds)expect(footprintClear(track.samples,b.x,b.z,b.w,b.d,b.angle,.15)).toBe(true);
+  for(const panel of r.paint)for(const[x,y,z]of panel.polygon){expect(r.contains(x,z)).toBe(true);expect(y-r.heightAt(x,z)).toBeCloseTo(.025,4);}
   const shell=ctx.group.children.find(g=>g.name.startsWith('Fairmont curved')),surface=shell.children.find(o=>o.name.startsWith('Drive-in escape'));
   const pos=surface.geometry.attributes.position;expect(pos.count).toBeGreaterThan(100);
   const physical=track.runoff.zones[0];

@@ -29,13 +29,13 @@ export function resolveMonacoStreets(samples) {
     return THREE.MathUtils.lerp(roadY+.008,base,blend);
   };
   return {tunnel:{...streets.tunnel,entryIndex:entry,exitIndex:exit,indices,length:samples[exit].dist-samples[entry].dist},
-    runoffZones:[{id:streets.runoff.id,polygon,surfaceHeight,openings:[{fromDist:s.dist-streets.runoff.openingBefore,toDist:s.dist+streets.runoff.openingAfter,side:streets.runoff.openingSide}],outerBarrierEdges:streets.runoff.outerBarrierEdges,estimated:true}]};
+    runoffZones:[{id:streets.runoff.id,polygon,surfaceHeight,openings:[{fromDist:s.dist-streets.runoff.openingBefore,toDist:s.dist+streets.runoff.openingAfter,side:streets.runoff.openingSide}],outerBarrierEdges:streets.runoff.outerBarrierEdges,visualRevision:streets.runoff.visualRevision,estimated:true}]};
 }
 
 const box=new THREE.BoxGeometry(1,1,1),up=new THREE.Vector3(0,1,0);
-function batch(group,list,mat,name) {
+function batch(group,list,mat,name,geometry=box) {
   if(!list.length)return;
-  const mesh=new THREE.InstancedMesh(box,mat,list.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),scale=new THREE.Vector3();
+  const mesh=new THREE.InstancedMesh(geometry,mat,list.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),scale=new THREE.Vector3();
   for(let i=0;i<list.length;i++){const p=list[i];q.setFromAxisAngle(up,p.angle??0);v.set(p.x,p.y,p.z);scale.set(p.w,p.h,p.d);m.compose(v,q,scale);mesh.setMatrixAt(i,m);}
   mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
 }
@@ -102,20 +102,61 @@ export function monacoTunnel(ctx,detail) {
   for(let k=5;k<coreEnd;k+=10){const s=ss[ii[k]],light=new THREE.PointLight(0xffe6bd,34,20,2);light.position.set(s.pos.x,s.pos.y+H-.6,s.pos.z);light.name='Tunnel warm fixture illumination';group.add(light);}
   const zone=createRunoffZones(resolved.runoffZones).zones[0],positions=zone.polygon.map(([x,y,z])=>new THREE.Vector3(x,zone.heightAt(x,z),z));
   const g=runoffGeometry(zone);
-  const asphalt=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x50524f,roughness:.95,side:THREE.DoubleSide}));asphalt.name='Drive-in escape refuge asphalt — same polygon as physics';asphalt.receiveShadow=true;group.add(asphalt);
-  const barriers=[],chevrons=[];
-  for(const e of zone.outerBarrierEdges){const a=positions[e],b=positions[(e+1)%positions.length],mid=a.clone().add(b).multiplyScalar(.5),angle=Math.atan2(b.x-a.x,b.z-a.z),length=Math.hypot(b.x-a.x,b.z-a.z);
-    for(let d=0;d<length;d+=5){const span=Math.min(5,length-d),p=a.clone().lerp(b,(d+span/2)/length);barriers.push({x:p.x,y:p.y+.55,z:p.z,w:.45,h:1.1,d:span,angle});}
-    for(let d=2;d<length;d+=5){const p=a.clone().lerp(b,d/length);chevrons.push({x:p.x,y:p.y+.57,z:p.z,w:.5,h:.55,d:1.1,angle});}
+  // The physical apron overlaps the road to make a continuous junction, but
+  // its lighter paving must not cover the main asphalt/texture/racing line.
+  // Interpolated distance on the fine triangles clips only the visual overlay.
+  const road=ss.filter(s=>s.dist>zone.openings[0].fromDist-45&&s.dist<zone.openings[0].toDist+70),pavedDistance=[];
+  const vertices=g.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),z=vertices.getZ(i);let nearest=Infinity;
+    for(let k=0;k<road.length-1;k++){const a=road[k].pos,b=road[k+1].pos,dx=b.x-a.x,dz=b.z-a.z;
+      const t=THREE.MathUtils.clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);
+      nearest=Math.min(nearest,Math.hypot(x-a.x-dx*t,z-a.z-dz*t));}
+    pavedDistance.push(nearest);
   }
-  // Render the outer boundary only where it also clears every racing-road
-  // branch; the mouth and road overlap must have no concrete across asphalt.
+  g.setAttribute('apronRoadDistance',new THREE.Float32BufferAttribute(pavedDistance,1));
+  const apronMaterial=new THREE.MeshStandardMaterial({color:0x686c66,roughness:.96,side:THREE.DoubleSide});
+  apronMaterial.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float apronRoadDistance; varying float vApronRoadDistance;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvApronRoadDistance=apronRoadDistance;');
+    shader.fragmentShader='varying float vApronRoadDistance;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\nif(vApronRoadDistance<${(ctx.layout.roadWidth/2+.02).toFixed(3)}) discard;`);
+  };
+  apronMaterial.customProgramCacheKey=()=>`monaco-apron-preserve-road-${ctx.layout.roadWidth}`;
+  const asphalt=new THREE.Mesh(g,apronMaterial);asphalt.name='Drive-in escape refuge asphalt — same polygon as physics';asphalt.receiveShadow=true;group.add(asphalt);
+  const barriers=[],edgePaint=[],tyres=[],tyreBeds=[],paint=[];
+  const barrierHeight=streets.runoff.barrierHeight;
+  for(const e of zone.outerBarrierEdges){const a=positions[e],b=positions[(e+1)%positions.length],angle=Math.atan2(b.x-a.x,b.z-a.z),length=Math.hypot(b.x-a.x,b.z-a.z);
+    for(let d=0;d<length;d+=4){const span=Math.min(4,length-d),p=a.clone().lerp(b,(d+span/2)/length);
+      barriers.push({x:p.x,y:zone.heightAt(p.x,p.z)+barrierHeight/2,z:p.z,w:.45,h:barrierHeight,d:span,angle});}
+    for(let d=2;d<length;d+=8){const p=a.clone().lerp(b,d/length);edgePaint.push({x:p.x,y:zone.heightAt(p.x,p.z)+barrierHeight/2,z:p.z,w:.46,h:barrierHeight*.58,d:1.2,angle});}
+  }
+  // Low perimeter protection only. The junction mouth and all racing-road
+  // branches stay open; complete footprint checks also cover nearby hairpins.
   const safe=parts=>parts.filter(p=>footprintClear(ss,p.x,p.z,p.w,p.d,p.angle,.15));
-  const safeBarriers=safe(barriers),safeChevrons=safe(chevrons);
-  batch(group,safeBarriers,new THREE.MeshStandardMaterial({color:0xe8e3d5,roughness:.9}),'Refuge outer concrete barriers');
-  batch(group,safeChevrons,new THREE.MeshStandardMaterial({color:0xd8ac39,roughness:.85}),'Refuge outer caution blocks');
+  const safeBarriers=safe(barriers),safeEdgePaint=safe(edgePaint);
+  batch(group,safeBarriers,new THREE.MeshStandardMaterial({color:0xe8e3d5,roughness:.9}),'Apron short low outer protection blocks');
+  batch(group,safeEdgePaint,new THREE.MeshStandardMaterial({color:0xac4339,roughness:.88}),'Plain muted red faces on low apron blocks');
+  for(const bed of streets.runoff.tyreBeds){
+    if(!footprintClear(ss,bed.x,bed.z,bed.w,bed.d,bed.angle,.15))continue;
+    tyreBeds.push(bed);const c=Math.cos(bed.angle),s=Math.sin(bed.angle);
+    for(const u of[-.39,.39])for(let k=0;k<6;k++)for(let row=0;row<3;row++){
+      const v=-2.75+k*1.1,x=bed.x+u*c+v*s,z=bed.z-u*s+v*c;
+      tyres.push({x,y:zone.heightAt(x,z)+.115+row*.28,z,w:1,h:1,d:1,angle:bed.angle});
+    }
+  }
+  const tyreGeometry=new THREE.TorusGeometry(.285,.105,5,12);tyreGeometry.rotateX(Math.PI/2);
+  batch(group,tyres,new THREE.MeshStandardMaterial({color:0x242724,roughness:.97}),'Original stacked black tyre protection bundles',tyreGeometry);
+  // Drape plain race-apron paint over the same finely triangulated physical
+  // surface. Paint is flush decoration, never a wall or collision boundary.
+  for(const panel of streets.runoff.paintPanels){
+    const points=panel.polygonXZ.map(([x,z])=>[x,zone.heightAt(x,z)+.025,z]);
+    const patch=createRunoffZones([{polygon:points,surfaceHeight:(x,z)=>zone.heightAt(x,z)+.025}]).zones[0];
+    const mesh=new THREE.Mesh(runoffGeometry(patch,.6),new THREE.MeshStandardMaterial({color:panel.color,roughness:.97,side:THREE.DoubleSide}));
+    mesh.name=panel.role;mesh.receiveShadow=true;group.add(mesh);paint.push({role:panel.role,polygon:points});
+  }
   ctx.group.userData.monacoTunnel={entry:t.entryIndex,exit:t.exitIndex,sampleCount:ii.length,length:t.length,minimumClearance:t.ribClearance,ceilingHeight:H,innerWidth:W*2,coreLength:t.closedCoreLength,seawardGallery:true,estimated:true,footprintException:'Tunnel roof, ribs and luminaires above road only'};
-  ctx.group.userData.monacoRunoff={...zone,barriers:safeBarriers,chevrons:safeChevrons};
+  ctx.group.userData.monacoRunoff={...zone,barriers:safeBarriers,chevrons:safeEdgePaint,tyreBeds,paint,barrierHeight};
   return resolved;
 }
 

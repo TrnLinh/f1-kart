@@ -20,19 +20,171 @@
   },
   "runoff": {
     "id": "nouvelle-chicane-escape",
-    "polygonXZ": [[35,-17],[35,-5],[15,0],[-61,-4],[-67,-14],[-59,-18],[15,-26]],
-    "entryAnchor": [32,-11],
-    "openingBefore": 12,
-    "openingAfter": 27,
+    "polygonXZ": [
+      [
+        48,
+        -17
+      ],
+      [
+        40,
+        -5
+      ],
+      [
+        12,
+        14
+      ],
+      [
+        -32,
+        12
+      ],
+      [
+        -39,
+        -3
+      ],
+      [
+        -28,
+        -21
+      ],
+      [
+        12,
+        -28
+      ]
+    ],
+    "entryAnchor": [
+      40,
+      -12
+    ],
+    "openingBefore": 18,
+    "openingAfter": 68,
     "openingSide": 1,
-    "outerBarrierEdges": [2,3,4,5,6],
+    "outerBarrierEdges": [
+      3,
+      4,
+      5,
+      6
+    ],
     "estimated": true,
-    "notes": "Original estimated drive-in refuge north/inland of Nouvelle Chicane. FIA2026 emergency exits map identifies a drive-in refuge at T10; the 2024 official media map shows an escape road beside the chicane. Polygon is deliberately bounded and cannot authorize lap shortcuts."
+    "notes": "Compact broad paved junction/apron beside Nouvelle Chicane, re-estimated from the user-provided aerial reference and FIA maps. Main racing road still follows the inherited trace; plain paint and short low protection islands are original geometry, without advertising artwork. Apron connects to the approach and inside of the chicane; entering outside the racing road invalidates a lap. Coordinates, extents, barrier heights and all paint remain visual estimates.",
+    "visualRevision": "nouvelle-chicane-apron-2026-v4",
+    "barrierHeight": 0.65,
+    "tyreBeds": [
+      {
+        "x": -33.5,
+        "z": -12,
+        "w": 1.65,
+        "d": 6.9,
+        "angle": 2.593,
+        "height": 0.9
+      }
+    ],
+    "paintPanels": [
+      {
+        "polygonXZ": [
+          [
+            -16,
+            -10
+          ],
+          [
+            2,
+            -10
+          ],
+          [
+            2,
+            -1
+          ],
+          [
+            -16,
+            -1
+          ]
+        ],
+        "color": 7753038,
+        "role": "Original plain burgundy race-apron panel"
+      },
+      {
+        "polygonXZ": [
+          [
+            30,
+            -3
+          ],
+          [
+            24,
+            -1
+          ],
+          [
+            20,
+            5
+          ],
+          [
+            23,
+            5
+          ],
+          [
+            26,
+            1
+          ],
+          [
+            31,
+            -1
+          ]
+        ],
+        "color": 15131873,
+        "role": "White junction guidance into the main chicane"
+      },
+      {
+        "polygonXZ": [
+          [
+            -22,
+            0
+          ],
+          [
+            -11,
+            0
+          ],
+          [
+            -11,
+            0.3
+          ],
+          [
+            -22,
+            0.3
+          ]
+        ],
+        "color": 14144463,
+        "role": "Faded ordinary street lane trace"
+      }
+    ]
   },
   "sources": [
-    {"url":"https://www.fia.com/system/files/decision-document/2026_monaco_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf","title":"FIA2026 Monaco Doc7, circuit/emergency maps","documentDate":"2026-06-04","pages":[2,4],"usage":"Reference only. Circuit map identifies T8/T9/T10/T11; emergency map identifies T10 drive-in refuge. No PDF images redistributed."},
-    {"url":"https://www.fia.com/sites/default/files/f1_gp_mco_2024_official_media_kit_gb.pdf","title":"Official Formula1 Monaco2024 Media Kit","documentDate":"2024-05","pages":[16],"usage":"Reference only. Labelled tunnel entry/exit and escape road give orientation; dimensions are estimated. No image assets redistributed."},
-    {"url":"https://www.fairmont.com/en/hotels/monte-carlo/fairmont-monte-carlo.html","title":"Fairmont Monte Carlo official hotel photographs","usage":"Reference only. Original geometry uses concrete balcony/deck architectural language; no photograph pixels bundled."}
+    {
+      "url": "https://www.fia.com/system/files/decision-document/2026_monaco_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf",
+      "title": "FIA2026 Monaco Doc7, circuit/emergency maps",
+      "documentDate": "2026-06-04",
+      "pages": [
+        2,
+        4
+      ],
+      "usage": "Reference only. Circuit map identifies T8/T9/T10/T11; emergency map identifies T10 drive-in refuge. No PDF images redistributed."
+    },
+    {
+      "url": "https://www.fia.com/sites/default/files/f1_gp_mco_2024_official_media_kit_gb.pdf",
+      "title": "Official Formula1 Monaco2024 Media Kit",
+      "documentDate": "2024-05",
+      "pages": [
+        16
+      ],
+      "usage": "Reference only. Labelled tunnel entry/exit and escape road give orientation; dimensions are estimated. No image assets redistributed."
+    },
+    {
+      "url": "https://www.fairmont.com/en/hotels/monte-carlo/fairmont-monte-carlo.html",
+      "title": "Fairmont Monte Carlo official hotel photographs",
+      "usage": "Reference only. Original geometry uses concrete balcony/deck architectural language; no photograph pixels bundled."
+    },
+    {
+      "title": "User-provided aerial photograph of Nouvelle Chicane",
+      "reviewed": "2026-10-02",
+      "date": "Unknown",
+      "usage": "Visual orientation and broad junction/apron proportions only; no photo pixels, advertising artwork or photograph asset redistributed."
+    }
   ],
   "reviewed": "2026-10-02"
 }
