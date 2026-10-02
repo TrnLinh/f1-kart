@@ -1,0 +1,38 @@
+{
+  "revision": "monaco-streets-2026-v3",
+  "crs": "Original metric local EPSG:32632 projection; x=easting-origin, z=origin-northing",
+  "verticalDatum": "Inherited coarse relative road heights; datum unverified",
+  "measured": false,
+  "tunnel": {
+    "id": "fairmont-tunnel",
+    "entry": [412.965, -343.1],
+    "exit": [236.208, -72.705],
+    "innerHalfWidth": 6.1,
+    "wallThickness": 0.6,
+    "ceilingHeight": 4.8,
+    "ribClearance": 4.6,
+    "slabThickness": 0.75,
+    "closedCoreLength": 240,
+    "baySpacing": 9,
+    "seawardSide": -1,
+    "estimated": true,
+    "notes": "Estimated portals follow the inherited road immediately after Portier through the labelled tunnel exit. Cross-section, concrete details and gallery are original visual estimates, not surveyed architectural plans."
+  },
+  "runoff": {
+    "id": "nouvelle-chicane-escape",
+    "polygonXZ": [[35,-17],[35,-5],[15,0],[-61,-4],[-67,-14],[-59,-18],[15,-26]],
+    "entryAnchor": [32,-11],
+    "openingBefore": 12,
+    "openingAfter": 27,
+    "openingSide": 1,
+    "outerBarrierEdges": [2,3,4,5,6],
+    "estimated": true,
+    "notes": "Original estimated drive-in refuge north/inland of Nouvelle Chicane. FIA2026 emergency exits map identifies a drive-in refuge at T10; the 2024 official media map shows an escape road beside the chicane. Polygon is deliberately bounded and cannot authorize lap shortcuts."
+  },
+  "sources": [
+    {"url":"https://www.fia.com/system/files/decision-document/2026_monaco_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf","title":"FIA2026 Monaco Doc7, circuit/emergency maps","documentDate":"2026-06-04","pages":[2,4],"usage":"Reference only. Circuit map identifies T8/T9/T10/T11; emergency map identifies T10 drive-in refuge. No PDF images redistributed."},
+    {"url":"https://www.fia.com/sites/default/files/f1_gp_mco_2024_official_media_kit_gb.pdf","title":"Official Formula1 Monaco2024 Media Kit","documentDate":"2024-05","pages":[16],"usage":"Reference only. Labelled tunnel entry/exit and escape road give orientation; dimensions are estimated. No image assets redistributed."},
+    {"url":"https://www.fairmont.com/en/hotels/monte-carlo/fairmont-monte-carlo.html","title":"Fairmont Monte Carlo official hotel photographs","usage":"Reference only. Original geometry uses concrete balcony/deck architectural language; no photograph pixels bundled."}
+  ],
+  "reviewed": "2026-10-02"
+}
