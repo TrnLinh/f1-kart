@@ -7,6 +7,7 @@ import { buildTrack } from '../src/track/builder.js';
 import { createTerrain } from '../src/track/terrain.js';
 import { createSceneryContext } from '../src/track/scenery/helpers.js';
 import { monacoDetail,footprintClear,insideHarbour } from '../src/track/scenery/monaco-detail.js';
+import {rectanglesOverlap} from '../src/track/scenery/monaco-city.js';
 // Canvas is not needed to validate metric geometry or placement in Node.
 vi.mock('../src/track/textures.js',async()=>{const {Texture}=await import('three');return {makeNoiseTexture:()=>new Texture(),makeGroundDetailTexture:()=>new Texture()};});
 beforeAll(()=>vi.stubGlobal('document',{createElement:()=>({getContext:()=>({fillRect(){}})})}));
@@ -38,17 +39,18 @@ describe('Monaco bounded metric fallback',()=>{
   it('keeps every generated facade footprint off every road branch and groups detail for live tiers',()=>{
     const track=buildTrack(layout),terrain=createTerrain(track,layout.theme),ctx=createSceneryContext(layout,track,terrain);
     ctx.quality='high';ctx.qualityGroups=[];monacoDetail(ctx);
-    expect(ctx.group.userData.monacoFootprints.length).toBe(300);
+    expect(ctx.group.userData.monacoCity.buildings).toBeGreaterThan(600);
+    const refuge={x:-16,z:-13,w:105,d:29,angle:0};
     for(const p of ctx.group.userData.monacoFootprints){
       expect(insideHarbour(p.x,p.z)).toBe(false);
       expect(footprintClear(track.samples,p.x,p.z,p.w,p.d,p.angle,p.margin)).toBe(true);
-      expect(footprintClear(track.samples,p.x,p.z,p.w+.4,p.d+2.3,p.angle,.2)).toBe(true);
+      expect(rectanglesOverlap(p,refuge)).toBe(false);
     }
     expect(ctx.group.userData.monacoHarbour.yachts).toBeGreaterThan(10);
-    expect(ctx.group.userData.monacoTunnel.minimumClearance).toBeGreaterThan(6);
+    expect(ctx.group.userData.monacoTunnel.minimumClearance).toBe(4.6);
     expect(ctx.qualityGroups[0]).toBeInstanceOf(THREE.Group);
     expect(ctx.qualityGroups[0].children.length).toBeGreaterThan(4);
-    expect(ctx.group.children.find(o=>o.name.startsWith('Tunnel continuous ceiling'))).toBeTruthy();
+    expect(ctx.group.getObjectByName('Continuous low concrete tunnel ceiling')).toBeTruthy();
     for(const s of track.samples)expect(terrain.heightAt(s.pos.x,s.pos.z)).toBeCloseTo(s.pos.y,7);
   });
 });

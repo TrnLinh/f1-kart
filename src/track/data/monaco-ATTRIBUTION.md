@@ -52,7 +52,7 @@ synthetic ground below an estimated water level. Display cells are 2.5m through
 interpolation, which does not add survey detail. The terrain/road corridor blend
 is a gameplay adaptation, not surveyed road edges or seawalls. Water outlines,
 quays, yachts, street pavements, retaining walls, balconies, windows, building
-heights/footprints, tunnel endpoints and its 6.2m ceiling clearance are original
+heights/footprints, tunnel endpoints and cross-section are original
 estimates. All scenery is created in project code; no third-party city asset
 licence is implied.
 
@@ -108,5 +108,31 @@ use original estimated placements. All shoreline, berth, fleet, architecture,
 width, height, orientation and tidal/sea-level choices remain estimates. Source
 facts do not establish a surveyed or race-day harbour model. All 280 marine
 structure footprints are checked against every road branch. The road coordinates,
-8m width, main climb, original timing namespace, 300 buildings and tunnel ceiling
-remain preserved; the tunnel's harbour-side opening is corrected toward the sea.
+8m width, main climb and original timing namespace remain preserved. That marine
+pass retained 300 buildings and the previous ceiling; the following city/tunnel
+pass supersedes those scenery components.
+
+## City, tunnel and functional refuge follow-up
+
+Reviewed 2026-10-02. `monaco-landmarks-2026-v3.json` records the primary reference
+URLs and original approximate anchors for Casino de Monte-Carlo, Hôtel de Paris,
+Café de Paris, Fairmont, Sainte-Dévote Church, Hermitage and Prince's Palace.
+Official hotel/casino/church/palace photographs and press kits are reference only;
+no photo pixels, building plans or proprietary models are bundled. All landmark
+meshes and the facade DataTexture atlas are original project code. The current
+city has 1,144 apartments; its cadastral positions, facades and heights are estimates.
+
+`monaco-streets-2026-v3.json` records original estimated tunnel/refuge dimensions.
+Reference orientation and named refuge evidence:
+- FIA 2026 Monaco Doc7, circuit/emergency maps, pp2/4:
+  https://www.fia.com/system/files/decision-document/2026_monaco_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf
+- Official 2024 Monaco media kit, map p16:
+  https://www.fia.com/sites/default/files/f1_gp_mco_2024_official_media_kit_gb.pdf
+- Fairmont official architecture photographs:
+  https://www.fairmont.com/en/hotels/monte-carlo/fairmont-monte-carlo.html
+No FIA/F1 map artwork or hotel photograph pixels are distributed. The tunnel is
+an estimated 338.718m sweep with 240m enclosed core, 12.2m inner width, 4.8m
+ceiling and 4.6m rib clearance. These are unmeasured visual estimates. The bounded
+Nouvelle Chicane refuge follows original estimated footprints, joins the retained
+road heights and supplies matching graphics/physics surfaces. It invalidates
+shortcut laps. This is not an exact FIA race-day safety or rejoin reconstruction.

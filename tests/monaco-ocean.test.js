@@ -34,7 +34,7 @@ describe('Monaco open Mediterranean and original yacht fleet',()=>{
   it('keeps vessels on water with no road intrusion and advances waves and boat motion',()=>{
     const track=buildTrack(layout),terrain=createTerrain(track,layout.theme),ctx=createSceneryContext(layout,track,terrain);
     ctx.quality='high';ctx.qualityGroups=[];monacoDetail(ctx);
-    expect(ctx.group.userData.monacoFootprints).toHaveLength(300);
+    expect(ctx.group.userData.monacoCity.buildings).toBeGreaterThan(600);
     expect(ctx.group.userData.monacoHarbour.yachts).toBeGreaterThan(40);
     expect(ctx.group.userData.monacoHarbour.types.mega).toBeGreaterThanOrEqual(3);
     for(const b of ctx.group.userData.monacoYachts){

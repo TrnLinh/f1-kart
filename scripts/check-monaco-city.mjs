@@ -1,11 +1,11 @@
 // Isolated city replacement while the tunnel worker changes a different file.
 import { chromium } from 'playwright-core';
 import { mkdir,writeFile } from 'node:fs/promises';
-const base=process.env.CHECK_URL??'http://127.0.0.1:5254',output='scratch/monaco-city-v3';
+const base=process.env.CHECK_URL??'http://127.0.0.1:5199',output='scratch/monaco-city-v3';
 await mkdir(output,{recursive:true});const browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!m.location().url.endsWith('/favicon.ico'))errors.push(m.text());});
-await page.route('**/src/track/scenery/monaco-detail.js',async route=>{const response=await route.fetch();const source=await response.text();const body="import { monacoCity } from '/src/track/scenery/monaco-city.js';\n"+source.replace('city(ctx,detail);streets(ctx,detail);','monacoCity(ctx,detail,footprintClear);streets(ctx,detail);');await route.fulfill({response,body});});
+await page.route('**/src/track/scenery/monaco-detail.js',async route=>{const response=await route.fetch();const source=await response.text();const body=source.includes('monacoCity(ctx,detail,')?source:"import { monacoCity } from '/src/track/scenery/monaco-city.js';\n"+source.replace('city(ctx,detail);streets(ctx,detail);','monacoCity(ctx,detail,footprintClear);streets(ctx,detail);');await route.fulfill({response,body});});
 try{
   await page.goto(`${base}/?track=monaco&auto=1&gfx=high`);await page.waitForFunction(()=>window.__game?.()?.scenery,{timeout:60000});
   await page.evaluate(()=>{const g=window.__game();g.renderer.setAnimationLoop(null);g.state='paused';g.hud.hideLights();});

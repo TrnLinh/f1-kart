@@ -44,21 +44,38 @@ estimates. The estimated start line rotates the inherited trace to Boulevard Alb
 
 ## Scene implementation
 
-`src/track/scenery/monaco-detail.js` replaces the legacy `riviera` scatter with a
-continuous ceiling following the tunnel's sampled road height (6.2m minimum
-estimated clearance), inland wall, harbour-side columns, ceiling luminaires and
-beams. Tunnel walls sit outside the physics boundary; its ceiling is the deliberate
-exception to overhead road clearance. The estimated 171m tunnel endpoints follow
-the historical trace, not surveyed building plans.
+`monaco-detail.js` composes original city, marine and tunnel modules. The tunnel
+now follows 338.718m of road immediately after Portier, with an estimated 240m
+enclosed core and final seaward gallery. Its concrete ceiling is 4.8m above the
+road; ribs leave 4.6m, and the estimated inner width is 12.2m. Swept walls,
+haunches, portal frames, service ducts and warm illuminated fixtures replace the
+earlier high open canopy. The chase camera is constrained inside the walls and
+below the ribs, including when the car is angled. These dimensions are estimates,
+not surveyed architectural plans; the [FIA 2026 map package](https://www.fia.com/system/files/decision-document/2026_monaco_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf)
+and [official 2024 media map](https://www.fia.com/sites/default/files/f1_gp_mco_2024_official_media_kit_gb.pdf)
+provide orientation and named refuge evidence only.
 
 Port Hercule now connects to an estimated open Mediterranean coastline, with
-quays, breakwaters and 57 original yachts with curved hulls, cabins and decks. Three hundred deterministic pastel city
-blocks have stone hillside plinths, roof caps, storey cornices, inset windows and
-balconies. The estimated harbour rim has a 24m building setback to keep waterfront
+quays, breakwaters and 57 original yachts with curved hulls, cabins and decks.
+The city has 1,144 deterministic apartments: 112 street fronts, 231 hillside
+terraces and 801 inland buildings. Seven distinct landmarks include the Casino,
+Hôtel de Paris, Café de Paris, Fairmont, Sainte-Dévote Church, Hermitage and
+Prince's Palace. Original window atlases, domes, arcades, rotundas, roof forms and
+balcony bands make them identifiable. The Fairmont's overhead wings have separately
+checked vertical clearance and ground supports outside every racing branch.
+The estimated harbour rim retains a building setback to keep waterfront
 views open. Raised pedestrian pavement, retaining panels at stacked Mirabeau roads
 and palms complete the urban setting. Footprints are estimated procedural placements,
 not actual cadastral building outlines. Exact rectangle-versus-road-capsule checks
-cover every building footprint against every branch, including nearby hairpins.
+cover every ground footprint against every branch, including nearby hairpins.
+The entire Nouvelle Chicane refuge is also reserved from buildings, pavement
+and palms. Its asphalt is tessellated to meet the retained road heights, synthetic
+ground is cut beneath it, and wall openings agree with the physical footprint.
+Outer concrete barriers use oriented car-envelope clearance. Driving off the
+racing corridor into this refuge invalidates the lap; reset does not restore
+eligibility. A forward start-line crossing begins a valid next lap. Sainte Dévote
+and Mirabeau's named functional escape roads remain unmodeled; see the
+[eleven-track audit](width-runoff-audit-2026.md).
 
 Buildings, facade details, retaining walls, tunnel components and yachts use
 instancing. One directly registered `THREE.Group` holds optional windows, balconies,
@@ -86,9 +103,11 @@ it must take the imagery-free terrain branch. Timing uses
 ```sh
 node scripts/bake-monaco.mjs
 node scripts/bake-monaco-ocean.mjs
-npx vitest run tests/monaco-geography.test.js tests/monaco-ocean.test.js
-npm run dev -- --host 127.0.0.1 --port 5203
+npx vitest run tests/monaco-geography.test.js tests/monaco-ocean.test.js tests/monaco-city.test.js tests/monaco-tunnel.test.js
+npm run dev -- --host 127.0.0.1 --port 5199
 node scripts/check-monaco.mjs
+node scripts/check-monaco-city.mjs
+node scripts/check-monaco-streets.mjs
 ```
 
 The browser check intercepts only `layouts.js` to merge the isolated Monaco export;
@@ -109,10 +128,9 @@ performance or surveyed gradients.
 
 Across every road centre sample, queried terrain matches the road. The actual
 rendered triangles stay 0.076–0.179m below the asphalt across both full-width
-edges and the centre. The uniform width is estimated at 8m: the inherited 9m
-arcade width caused the display grid to straddle the tight graded historical
-hairpin edge, and this narrower estimate preserves the main climb and terrain
-joins without altering centreline heights. High and low graphics views,
+edges and the centre. The uniform 8m width remains an estimate. Its earlier
+reduction from inherited 9m was a rendering workaround, not a measured edge
+finding; the current ACM/FIA width range remains unverified in the audit. High and low graphics views,
 live tier switching, tunnel/harbour/city screenshots, acceleration, braking,
 steering, pause, off-track boundary clamping and reset pass. Page/console/asset
 errors are empty. High-quality whole-pipeline counters report 177 calls, 1,367,972
@@ -123,7 +141,7 @@ city footprint plus tunnel/harbour/detail grouping. Steep synthetic walls betwee
 stacked streets remain visibly approximate; their dimensions are not measurements.
 
 
-## Completed sea and yacht pass
+## Earlier sea and yacht pass
 
 Follow-up owned commit: `da65632`, integrated locally after the original `35a9ddb`.
 The original `monaco-2026.json` remains unchanged. The separate
@@ -153,7 +171,9 @@ kept outside every road branch. All 280 actual-size structure footprints receive
 complete road-capsule checks. A regression specifically rejects a long pier whose
 centre is clear but whose extent crosses a returning road. A visually detected
 pier intrusion was corrected before delivery. The tunnel's harbour-side opening
-now faces seaward, while its roof height and 6.2m estimated clearance remain.
+then faced seaward while retaining its earlier 6.2m estimated ceiling. The current
+tunnel supersedes that geometry. The seven-test/300-building figures below record
+that earlier marine-only validation, not the present city/tunnel pass.
 
 Seven Monaco tests pass (four original geography tests and three marine tests).
 The complete lap remains 111.233s over 3321.237m, with 51.429m relief, the original

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import streets from '../data/monaco-streets-2026-v3.json';
 import {footprintClear} from './monaco-detail.js';
+import {createRunoffZones,runoffGeometry} from '../runoff.js';
 
 export const monacoStreets=streets;
 const closest=(samples,p)=>samples.reduce((best,s,i)=>Math.hypot(s.pos.x-p[0],s.pos.z-p[1])<Math.hypot(samples[best].pos.x-p[0],samples[best].pos.z-p[1])?i:best,0);
@@ -15,8 +16,20 @@ export function resolveMonacoStreets(samples) {
     const offset=Math.min(30,Math.max(-14,along));
     return [x,s.pos.y+s.grade*offset+.015,z];
   });
+  const near=samples.filter(q=>q.dist>s.dist-90&&q.dist<s.dist+150);
+  const surfaceHeight=(x,z,base)=>{
+    let distance=Infinity,roadY=base,bound=s.bound;
+    for(let i=0;i<near.length-1;i++){
+      const a=near[i],b=near[i+1],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z;
+      const t=THREE.MathUtils.clamp(((x-a.pos.x)*dx+(z-a.pos.z)*dz)/(dx*dx+dz*dz),0,1);
+      const d=Math.hypot(x-a.pos.x-dx*t,z-a.pos.z-dz*t);
+      if(d<distance){distance=d;roadY=THREE.MathUtils.lerp(a.pos.y,b.pos.y,t);bound=a.bound;}
+    }
+    const blend=THREE.MathUtils.smoothstep(distance,bound+.25,bound+6);
+    return THREE.MathUtils.lerp(roadY+.008,base,blend);
+  };
   return {tunnel:{...streets.tunnel,entryIndex:entry,exitIndex:exit,indices,length:samples[exit].dist-samples[entry].dist},
-    runoffZones:[{id:streets.runoff.id,polygon,openings:[{fromDist:s.dist-streets.runoff.openingBefore,toDist:s.dist+streets.runoff.openingAfter,side:streets.runoff.openingSide}],outerBarrierEdges:streets.runoff.outerBarrierEdges,estimated:true}]};
+    runoffZones:[{id:streets.runoff.id,polygon,surfaceHeight,openings:[{fromDist:s.dist-streets.runoff.openingBefore,toDist:s.dist+streets.runoff.openingAfter,side:streets.runoff.openingSide}],outerBarrierEdges:streets.runoff.outerBarrierEdges,estimated:true}]};
 }
 
 const box=new THREE.BoxGeometry(1,1,1),up=new THREE.Vector3(0,1,0);
@@ -87,8 +100,8 @@ export function monacoTunnel(ctx,detail) {
   // Sparse non-shadowing fill lights are real illumination rather than merely
   // emissive rectangles. Instanced fixtures carry the denser visual rhythm.
   for(let k=5;k<coreEnd;k+=10){const s=ss[ii[k]],light=new THREE.PointLight(0xffe6bd,34,20,2);light.position.set(s.pos.x,s.pos.y+H-.6,s.pos.z);light.name='Tunnel warm fixture illumination';group.add(light);}
-  const zone=resolved.runoffZones[0],positions=zone.polygon.map(p=>new THREE.Vector3(...p)),shape=zone.polygon.map(([x,y,z])=>new THREE.Vector2(x,z)),triangles=THREE.ShapeUtils.triangulateShape(shape,[]).flat();
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions.flatMap(p=>p.toArray()),3));g.setIndex(triangles);g.computeVertexNormals();
+  const zone=createRunoffZones(resolved.runoffZones).zones[0],positions=zone.polygon.map(([x,y,z])=>new THREE.Vector3(x,zone.heightAt(x,z),z));
+  const g=runoffGeometry(zone);
   const asphalt=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x50524f,roughness:.95,side:THREE.DoubleSide}));asphalt.name='Drive-in escape refuge asphalt — same polygon as physics';asphalt.receiveShadow=true;group.add(asphalt);
   const barriers=[],chevrons=[];
   for(const e of zone.outerBarrierEdges){const a=positions[e],b=positions[(e+1)%positions.length],mid=a.clone().add(b).multiplyScalar(.5),angle=Math.atan2(b.x-a.x,b.z-a.z),length=Math.hypot(b.x-a.x,b.z-a.z);
@@ -111,8 +124,19 @@ export function monacoTunnel(ctx,detail) {
 // height beneath the CAMERA, rather than by the car height10m further ahead.
 export function fitMonacoTunnelCamera(camera,samples,tunnel,look) {
   const i=closest(samples,[camera.position.x,camera.position.z]),s=samples[i];
-  if(i<tunnel.entry||i>tunnel.exit||Math.hypot(camera.position.x-s.pos.x,camera.position.z-s.pos.z)>tunnel.innerWidth/2+.4)return false;
-  const maxY=s.pos.y+tunnel.ceilingHeight-.7;
-  if(camera.position.y<=maxY)return false;
-  camera.position.y=maxY;if(look)camera.lookAt(look);return true;
+  if(i<tunnel.entry||i>tunnel.exit||Math.hypot(camera.position.x-s.pos.x,camera.position.z-s.pos.z)>20)return false;
+  let road=s.pos.clone(),normal=s.normal,distance=Infinity;
+  for(const index of [i-1,i]){
+    if(index<tunnel.entry||index>=tunnel.exit)continue;
+    const a=samples[index],b=samples[index+1],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z;
+    const t=THREE.MathUtils.clamp(((camera.position.x-a.pos.x)*dx+(camera.position.z-a.pos.z)*dz)/(dx*dx+dz*dz),0,1);
+    const p=a.pos.clone().lerp(b.pos,t),d=(camera.position.x-p.x)**2+(camera.position.z-p.z)**2;
+    if(d<distance){distance=d;road=p;normal=a.normal.clone().lerp(b.normal,t).normalize();}
+  }
+  const lateral=(camera.position.x-road.x)*normal.x+(camera.position.z-road.z)*normal.z;
+  const fitted=THREE.MathUtils.clamp(lateral,-tunnel.innerWidth/2+.75,tunnel.innerWidth/2-.75);
+  const y=THREE.MathUtils.clamp(camera.position.y,road.y+1.2,road.y+tunnel.ceilingHeight-.7);
+  const changed=Math.abs(fitted-lateral)>1e-6||Math.abs(y-camera.position.y)>1e-6;
+  camera.position.x+=normal.x*(fitted-lateral);camera.position.z+=normal.z*(fitted-lateral);camera.position.y=y;
+  if(changed&&look)camera.lookAt(look);return changed;
 }

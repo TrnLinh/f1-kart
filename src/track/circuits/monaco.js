@@ -2,6 +2,7 @@ import baseGeography from '../data/monaco-2026.json';
 import marine from '../data/monaco-ocean-2026-v2.json';
 const geography={...baseGeography,terrain:marine.terrain,harbour:{...marine.harbour,waterY:marine.waterY},ocean:marine};
 import { monacoDetail } from '../scenery/monaco-detail.js';
+import { resolveMonacoStreets, fitMonacoTunnelCamera } from '../scenery/monaco-tunnel.js';
 
 // Width, boundaries, timing sectors and all city geometry remain estimates.
 export const circuit = {
@@ -13,6 +14,8 @@ export const circuit = {
   geography,
   timingId: geography.revision,
   detailScenery: monacoDetail,
+  runoffZones: samples => resolveMonacoStreets(samples).runoffZones,
+  fitCamera: (camera, samples, scenery, look) => fitMonacoTunnelCamera(camera, samples, scenery.monacoTunnel, look),
   surfaceDetail: true,
   credits: { label: 'MIT trace · coarse Mapzen heights · estimated city',
     url: 'https://github.com/bacinger/f1-circuits', attributionUrl: './track-data-attribution.txt' },

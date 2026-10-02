@@ -45,7 +45,18 @@ describe('Monaco concrete tunnel and drive-in refuge',()=>{
   for(const p of [...r.barriers,...r.chevrons])expect(footprintClear(track.samples,p.x,p.z,p.w,p.d,p.angle,.15)).toBe(true);
   expect(r.barriers.length).toBeGreaterThan(2);
   const shell=ctx.group.children.find(g=>g.name.startsWith('Fairmont curved')),surface=shell.children.find(o=>o.name.startsWith('Drive-in escape'));
-  expect(surface.geometry.index.count).toBe(15);
-  const pos=surface.geometry.attributes.position;for(let i=0;i<r.polygon.length;i++)expect(new THREE.Vector3().fromBufferAttribute(pos,i).toArray()).toEqual(r.polygon[i].map(Math.fround));
+  const pos=surface.geometry.attributes.position;expect(pos.count).toBeGreaterThan(100);
+  const physical=track.runoff.zones[0];
+  for(let i=0;i<pos.count;i+=Math.ceil(pos.count/150))
+   expect(pos.getY(i)).toBeCloseTo(physical.heightAt(pos.getX(i),pos.getZ(i)),3);
+  const edgeDistance=(point,a,b)=>{
+   const dx=b[0]-a[0],dz=b[2]-a[2],t=THREE.MathUtils.clamp(((point.x-a[0])*dx+(point.z-a[2])*dz)/(dx*dx+dz*dz),0,1);
+   return Math.hypot(point.x-a[0]-dx*t,point.z-a[2]-dz*t);
+  };
+  for(const edge of r.outerBarrierEdges){
+   const a=r.polygon[edge],b=r.polygon[(edge+1)%r.polygon.length],p=physical.clamp((a[0]+b[0])/2,(a[2]+b[2])/2,1.2);
+   expect(physical.contains(p.x,p.z)).toBe(true);
+   for(let j=0;j<r.polygon.length;j++)expect(edgeDistance(p,r.polygon[j],r.polygon[(j+1)%r.polygon.length])).toBeGreaterThanOrEqual(1.2-1e-6);
+  }
  });
 });
