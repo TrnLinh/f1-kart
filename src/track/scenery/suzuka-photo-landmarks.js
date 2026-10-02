@@ -89,7 +89,7 @@ export function suzukaPhotoLandmarks(ctx,anchors,detail){
   for(let distance=-90;distance<=210;distance+=10){
     const dist=(distance+length)%length,s=ctx.samples.reduce((a,b)=>Math.abs(a.dist-dist)<Math.abs(b.dist-dist)?a:b);
     for(let offset=63;offset<=139;offset+=8){
-      const p={x:s.pos.x+s.normal.x*offset,z:s.pos.z+s.normal.z*offset,w:8.3,d:10.3,angle:Math.atan2(s.tangent.x,s.tangent.z)};
+      const p={x:s.pos.x+s.normal.x*offset,z:s.pos.z+s.normal.z*offset,w:8.3,d:12.4,angle:Math.atan2(s.tangent.x,s.tangent.z)};
       if(!suzukaFootprintClear(ctx.samples,p,2))continue;
       const start=paving.length/3,columns=3,rows=4;
       // Subdivide below the display terrain spacing so a flat cell cannot
