@@ -136,3 +136,24 @@ ceiling and 4.6m rib clearance. These are unmeasured visual estimates. The bound
 Nouvelle Chicane refuge follows original estimated footprints, joins the retained
 road heights and supplies matching graphics/physics surfaces. It invalidates
 shortcut laps. This is not an exact FIA race-day safety or rejoin reconstruction.
+
+## Photo/map correction and new OSM reference data
+
+Reviewed 2026-10-02. The complete 2026 FIA media kit was rendered locally:
+https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf
+Operator Casino photographs and the user's aerial chicane photograph are
+reference only. No copyrighted photograph or map artwork is redistributed.
+The corrected ornate Casino/frontage code, chicane apron, terraced city basements,
+paint and original window atlas remain original estimated project geometry.
+See `docs/tracks/monaco-photo-review-2026.md` for evidence, geometry and limits.
+
+The three `monaco-reference-2026-osm-*.xml.gz` artifacts are OpenStreetMap data,
+© OpenStreetMap contributors, available under the Open Database License 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+https://www.openstreetmap.org/copyright
+Their decompressed source hashes are retained in the comparison JSON. The
+derived coordinate/frontage data in `monaco-reference-comparison-2026-v4.json`
+and `monaco-landmarks-2026-v4.json` carries the same ODbL notice. This data licence
+is separate from original procedural mesh code and the original MIT road trace.
+The existing v3 artifact remains preserved. The horizontal racing route and its
+coarse heights were compared to the mapped streets and remain unchanged.

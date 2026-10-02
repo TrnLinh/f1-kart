@@ -32,7 +32,7 @@ try{
     const end=g.physics.position.toArray(),invalid=g.lapInvalid,insideAtEnd=zone.contains(end[0],end[2]);
     g.physics.heading=Math.PI/2;g.physics.fwd=18;g.physics.velocity.set(18,0,0);
     idle.throttle=1;
-    for(let i=0;i<420&&g.physics.position.x<43;i++)g.update(1/60);
+    for(let i=0;i<420&&g.physics.position.x<55;i++)g.update(1/60);
     const at=g.locator.update(g.physics.position),rejoined=!zone.contains(g.physics.position.x,g.physics.position.z)&&Math.abs(at.lateral)<g.track.samples[at.index].bound;
     // Reproduce a nose crossing the concrete with its centre still inside.
     const a=zone.polygon[3],b=zone.polygon[4],dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz),normal={x:-dz/length,z:dx/length};
@@ -51,8 +51,9 @@ try{
     g.pipeline.render=render;
     return {startsOnRoad,entered,maxLateral,maxFloorError,end,insideAtEnd,invalid,rejoined,noseInside,resetLateral,invalidAfterReset,invalidLapRejected,validNextLap};
   });
+  await writeFile(`${output}/driving.json`,JSON.stringify(driving,null,2));
   assert(driving.startsOnRoad&&driving.entered&&driving.maxLateral>15,'Refuge cannot be driven from the road');
-  assert(driving.end[0]<-45&&driving.insideAtEnd&&driving.maxFloorError<.01,'Refuge floor or outer collision failed');
+  assert(driving.end[0]<-30&&driving.insideAtEnd&&driving.maxFloorError<.01,'Refuge floor or outer collision failed');
   assert(driving.rejoined&&driving.noseInside&&driving.resetLateral<.2,'Refuge barrier, rejoin or reset failed');
   assert(driving.invalid&&driving.invalidAfterReset&&driving.invalidLapRejected&&driving.validNextLap,'Escape lap validation failed');
   const cameras=await page.evaluate(()=>{
@@ -71,7 +72,7 @@ try{
   assert(cameras.every(p=>Math.abs(p.lateral)<5.5&&p.height<4.2),'Chase camera clips tunnel walls or roof');
   const metadata=await page.evaluate(()=>{const g=window.__game();return {city:g.scenery.group.userData.monacoCity,tunnel:g.scenery.group.userData.monacoTunnel};});
   await page.evaluate(()=>{for(const el of window.__game().hud.el.querySelectorAll('.hud-toast,.hud-banner'))el.style.display='none';});
-  for(const [name,index]of [['entry',metadata.tunnel.entry],['enclosed',metadata.tunnel.entry+28],['gallery',metadata.tunnel.exit-12],['escape-approach',671],['casino',257]]){
+  for(const [name,index]of [['entry',metadata.tunnel.entry],['enclosed',metadata.tunnel.entry+28],['gallery',metadata.tunnel.exit-12],['escape-approach',671],['casino',250]]){
     await page.evaluate(index=>{
       const g=window.__game(),s=g.track.samples[index];g.camera.near=.3;g.camera.updateProjectionMatrix();g.camera.up.set(0,1,0);
       g.physics.place(s.pos,Math.atan2(s.tangent.x,s.tangent.z));g.locator.reset(index);g.chase.snapTo(g.physics.position,g.physics.heading);

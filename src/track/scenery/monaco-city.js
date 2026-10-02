@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import landmarks from '../data/monaco-landmarks-2026-v3.json';
+import landmarks from '../data/monaco-landmarks-2026-v4.json';
 import { isMarineWater, waterEdgeX } from './monaco-marine.js';
+import { casinoLandmark } from './monaco-casino.js';
 
 // Original geometry only. These dimensions and reference anchors are estimates.
 // All ordinary buildings pass the caller's complete road-capsule check.
@@ -46,6 +47,7 @@ function addMesh(group,name,geometry,material,x,y,z,angle=0,scale=null) {
 }
 function localTransform(p,x,y,z) {const c=Math.cos(p.angle),s=Math.sin(p.angle);return {x:p.x+x*c+z*s,y:p.y+y,z:p.z-x*s+z*c,angle:p.angle};}
 function landmarkModel(ctx,p,detail) {
+  if(p.id==='casino')return casinoLandmark(ctx,p,detail);
   const group=new THREE.Group();group.name=p.name+' — original estimated landmark';ctx.group.add(group);
   const body=[],trim=[],glass=[],roof=[],rails=[];
   const stone=mat(0xebddc5),white=mat(0xf2eadc),dark=mat(0x36545d),slate=mat(0x475b5c),copper=mat(0x658a79,{metalness:.24}),terracotta=mat(0xa56b4e);
@@ -57,26 +59,7 @@ function landmarkModel(ctx,p,detail) {
     B(glass,x,y,front*(d/2+.035),Math.min(1.9,w/cols*.55),Math.min(2.4,(h-4)/floors*.7),.12);
     B(trim,x,y-1.3,front*(d/2+.14),2.4,.22,.5);
   }};
-  if(p.id==='casino'){
-    B(body,0,8.3,0,p.w,16.6,p.d);B(body,0,12,-p.d/2-1,27,24,6);
-    B(roof,0,18.3,2,p.w+1.2,3.3,p.d-4,0x667d74);
-    for(const side of [-1,1]){B(body,side*28,13,-16,12,26,14);dome('Casino paired copper tower',side*28,26,-16,5.9);}
-    windows(p.w,17,p.d+12,2,13);windows(p.w,17,p.d,2,13,1);
-    const arch=new THREE.Shape();arch.moveTo(-1.25,0);arch.lineTo(1.25,0);arch.lineTo(1.25,3.6);arch.absarc(0,3.6,1.25,0,Math.PI,false);arch.closePath();
-    const archGeo=new THREE.ShapeGeometry(arch);
-    for(let c=-5;c<=5;c++){const x=c*6.7;
-      const ar=mesh('Casino tall arched arcade',archGeo,dark,x,3,-p.d/2-6.15);ar.rotation.y=p.angle+Math.PI;
-      const ring=mesh('Casino sculpted arch frame',new THREE.TorusGeometry(1.4,.14,5,16,Math.PI),white,x,6.6,-p.d/2-6.22);ring.rotation.y=p.angle+Math.PI;
-      for(const side of [-1,1])B(trim,x+side*1.4,4.8,-p.d/2-6.2,.28,3.6,.22);
-      B(trim,x,2.9,-p.d/2-6.2,3.1,.3,.4);
-    }
-    for(const side of [-1,1]){B(glass,side*28,20,-23.08,3.5,4.5,.12);B(trim,side*28,17.4,-23.2,4.8,.45,.6);}
-    for(let c=-6;c<=6;c++)B(trim,c*6.2,8,-p.d/2-.33,.62,14.7,.75);
-    for(const y of [3,9,16,19])B(trim,0,y,-p.d/2-.75,p.w+2,.45,1.6);
-    B(roof,0,7,-p.d/2-3,22,.38,7,0x3d6155);B(glass,0,4,-p.d/2-.2,5,6,.22);
-    mesh('Casino clock face',new THREE.CircleGeometry(1.75,24),mat(0xf1e5bc),0,22,-p.d/2-4,[1,1,1]).rotation.y=p.angle+Math.PI;
-    B(rails,0,22.1,-p.d/2-4.05,.16,1.5,.12,0x414c43);B(rails,.6,22,-p.d/2-4.05,1.2,.15,.12,0x414c43);
-  }else if(p.id==='paris'||p.id==='hermitage'){
+  if(p.id==='paris'||p.id==='hermitage'){
     B(body,0,p.height/2,0,p.w,p.height,p.d);B(roof,0,p.height+2,0,p.w+1,4,p.d+1,0x546366);
     for(const side of [-1,1]){B(body,side*(p.w/2-6),p.height/2,0,12,p.height+2,p.d+2);dome(p.id==='paris'?'Paris rotunda roof':'Hermitage corner pavilion',side*(p.w/2-6),p.height+3,0,6.3,p.id==='paris'?slate:copper);}
     windows(p.w,p.height,p.d,6,12);windows(p.w,p.height,p.d,6,12,1);
@@ -155,8 +138,9 @@ export const monacoLandmarkReservations = landmarks.landmarks.map(p=>({id:p.id,x
 export function monacoCity(ctx,detail,clearance) {
   const rand=randomGenerator(),{samples,group,groundAt}=ctx,footprints=[],blocks=[],roofs=[],plinths=[],cornices=[],fronts=[],balconies=[];
   const records=[],reserved=monacoLandmarkReservations.map(p=>({...p}));
+  reserved.push(...(ctx.chicaneFrontages??[]));
   reserved.push({x:394,z:-253,w:142,d:223,angle:.12,id:'fairmont-wings'});
-  reserved.push({x:255,z:-274,w:139,d:93,angle:0,id:'casino-square-garden'});
+  reserved.push({...landmarks.square,id:'casino-square-garden'});
   reserved.push({x:-365,z:-91,w:78,d:72,angle:.21,id:'sainte-devote-ravine'});
   reserved.push({x:-332,z:-56,w:86,d:38,angle:-.57,id:'sainte-devote-view'});
   // Retain public squares around named landmarks rather than filling them with
@@ -177,7 +161,7 @@ export function monacoCity(ctx,detail,clearance) {
   }
   // Estimated Casino Square planted forecourt; each planter clears the actual road.
   const garden=[],flowers=[];
-  for(const [x,z,w,d] of [[263,-265,24,11],[288,-265,18,11],[274,-287,30,8]]){if(!clearance(samples,x,z,w,d,0,2))continue;const y=groundAt(x,z);garden.push({x,y:y+.3,z,w,h:.5,d,color:0x73864f});flowers.push({x,y:y+.6,z,w:w*.88,h:.15,d:d*.72,color:0xc58d79});}
+  for(const [x,z,w,d] of [[206,-250,12,8],[207,-266,10,6]]){if(!clearance(samples,x,z,w,d,0,2))continue;const y=groundAt(x,z);garden.push({x,y:y+.3,z,w,h:.5,d,color:0x73864f});flowers.push({x,y:y+.6,z,w:w*.88,h:.15,d:d*.72,color:0xc58d79});}
   instanced(group,garden,'Casino Square planted garden beds',mat(0xffffff));instanced(detail,flowers,'Casino Square flower borders',mat(0xffffff));
   const grid=new Map(),cell=35;
   const nearby=p=>{const a=[];for(let ix=Math.floor((p.x-50)/cell);ix<=Math.floor((p.x+50)/cell);ix++)for(let iz=Math.floor((p.z-50)/cell);iz<=Math.floor((p.z+50)/cell);iz++)a.push(...(grid.get(`${ix},${iz}`)??[]));return a;};

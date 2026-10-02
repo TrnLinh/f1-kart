@@ -4,6 +4,8 @@ import marine from '../data/monaco-ocean-2026-v2.json';
 import { monacoMarine, isMarineWater } from './monaco-marine.js';
 import { monacoCity, rectanglesOverlap } from './monaco-city.js';
 import { monacoTunnel, resolveMonacoStreets } from './monaco-tunnel.js';
+import { monacoChicaneFrontages } from './monaco-chicane-frontages.js';
+import { createRunoffZones } from '../runoff.js';
 
 const UP = new THREE.Vector3(0,1,0);
 const box = new THREE.BoxGeometry(1,1,1);
@@ -107,9 +109,12 @@ export function monacoDetail(ctx) {
     return {x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2,
       w:Math.max(...xs)-Math.min(...xs)+3,d:Math.max(...zs)-Math.min(...zs)+3,angle:0};
   });
+  reserved.push({x:37.5,z:-8,w:155,d:56,angle:0});
   const clearance=(samples,x,z,w,d,angle,margin=1)=>
     !reserved.some(p=>rectanglesOverlap(p,{x,z,w,d,angle},margin*2))&&footprintClear(samples,x,z,w,d,angle,margin);
-  monacoMarine(ctx,detail,footprintClear);monacoCity(ctx,detail,clearance);
+  monacoMarine(ctx,detail,footprintClear);
+  monacoChicaneFrontages(ctx,detail,createRunoffZones(zones).zones[0]);
+  monacoCity(ctx,detail,clearance);
   streets(ctx,detail,clearance);switchbackRetaining(ctx);monacoTunnel(ctx,detail);
   const clear=ctx.isClear;
   ctx.isClear=(x,z,margin)=>!isMarineWater(x,z)&&!reserved.some(p=>rectanglesOverlap(p,{x,z,w:margin*2,d:margin*2,angle:0}))&&clear(x,z,margin);

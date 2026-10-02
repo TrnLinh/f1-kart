@@ -40,11 +40,19 @@ describe('Monaco bounded metric fallback',()=>{
     const track=buildTrack(layout),terrain=createTerrain(track,layout.theme),ctx=createSceneryContext(layout,track,terrain);
     ctx.quality='high';ctx.qualityGroups=[];monacoDetail(ctx);
     expect(ctx.group.userData.monacoCity.buildings).toBeGreaterThan(600);
-    const refuge={x:-16,z:-13,w:105,d:29,angle:0};
+    const zone=track.runoff.zones[0],xs=zone.polygon.map(p=>p[0]),zs=zone.polygon.map(p=>p[2]);
+    const refuge={x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2,
+      w:Math.max(...xs)-Math.min(...xs)+3,d:Math.max(...zs)-Math.min(...zs)+3,angle:0};
     for(const p of ctx.group.userData.monacoFootprints){
       expect(insideHarbour(p.x,p.z)).toBe(false);
       expect(footprintClear(track.samples,p.x,p.z,p.w,p.d,p.angle,p.margin)).toBe(true);
       expect(rectanglesOverlap(p,refuge)).toBe(false);
+    }
+    expect(ctx.group.userData.monacoChicaneFrontages.length).toBeGreaterThan(8);
+    for(const p of ctx.group.userData.monacoChicaneFrontages){
+      expect(footprintClear(track.samples,p.x,p.z,p.w,p.d,p.angle,p.margin)).toBe(true);
+      const c=Math.cos(p.angle),s=Math.sin(p.angle),corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>({x:p.x+a*p.w/2*c+b*p.d/2*s,z:p.z-a*p.w/2*s+b*p.d/2*c}));
+      for(let i=0;i<4;i++)expect(track.runoff.intersects(corners[i],corners[(i+1)%4])).toBe(false);
     }
     expect(ctx.group.userData.monacoHarbour.yachts).toBeGreaterThan(10);
     expect(ctx.group.userData.monacoTunnel.minimumClearance).toBe(4.6);

@@ -65,7 +65,7 @@ function sign(group,text,x,y,z,width,height,name) {
 }
 export function casinoLandmark(ctx,p,detail) {
   const group=new THREE.Group();group.name='Casino de Monte-Carlo — ornate Belle Époque landmark';group.position.set(p.x,p.y,p.z);group.rotation.y=p.angle??0;
-  group.scale.set(p.w/82,1,p.d/46);ctx.group.add(group);
+  group.scale.set(p.w/82,p.verticalScale??1,p.d/46);ctx.group.add(group);
   const fine=new THREE.Group();fine.name='Casino high graphics carved finials and ironwork';fine.position.copy(group.position);fine.rotation.copy(group.rotation);fine.scale.copy(group.scale);detail.add(fine);
   const limestone=material(0xe7dbc4),highlight=material(0xf4ecdb),shade=material(0xccbea6),glass=material(0x294651,{roughness:.35,metalness:.16}),bronze=material(0x5d6958,{roughness:.5,metalness:.32}),gold=material(0xb8a26a,{roughness:.44,metalness:.25}),roof=material(0x596c66);
   const masses=[],stone=[],bright=[],dark=[],roofParts=[],metal=[],fineStone=[],fineMetal=[];

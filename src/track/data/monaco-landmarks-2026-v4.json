@@ -1,0 +1,237 @@
+{
+  "revision": "monaco-city-landmarks-2026-v4",
+  "frame": "EPSG:32632; the unchanged Monaco geography.frame origin; x east, z south",
+  "precision": "Original simplified architecture; positions/frontage checked against pinned OpenStreetMap objects and operator photographs. Heights and architectural dimensions remain estimates. Full clearance envelopes are kept outside racing roads.",
+  "reviewed": "2026-10-02",
+  "sources": {
+    "casino": "https://www.montecarlosbm.com/en/casino-monaco/casino-monte-carlo",
+    "paris": "https://fr.montecarlosbm-corporate.com/wp-content/uploads/2026/02/mcsbm-press-kit-hotel-de-paris-monte-carlo-2026.pdf",
+    "cafe": "https://www.montecarlosbm-corporate.com/wp-content/uploads/2023/11/mcsbm-pr-opening-new-cafe-de-paris-monte-carlo.pdf",
+    "fairmont": "https://www.fairmont.com/en/hotels/monte-carlo/fairmont-monte-carlo.html",
+    "fairmontMapReference": "https://www.google.com/maps/dir//Fairmont%20Monte%20Carlo,@43.740065,7.429895,17z",
+    "church": "https://saintedevote.diocese.mc/",
+    "hermitage": "https://www.montecarlosbm.com/en/hotel-monaco/hotel-hermitage-monte-carlo",
+    "palace": "https://www.palais.mc/en/",
+    "mappedCasino": "https://www.openstreetmap.org/way/161769674",
+    "mappedSquare": "https://www.openstreetmap.org/relation/11144655",
+    "mappedCafe": "https://www.openstreetmap.org/way/157719654",
+    "routeCheck": "https://www.openstreetmap.org/relation/148194",
+    "raceMap": "https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf"
+  },
+  "landmarks": [
+    {
+      "id": "casino",
+      "name": "Casino de Monte-Carlo",
+      "longitudeLatitude": [
+        7.428023,
+        43.7391605
+      ],
+      "x": 238.828,
+      "z": -209.443,
+      "w": 42,
+      "d": 36,
+      "height": 24,
+      "angle": 0.85257,
+      "features": [
+        "paired copper domes",
+        "clock pediment",
+        "arcaded entrance",
+        "decorative columns",
+        "Casino Square garden"
+      ],
+      "verticalScale": 0.76,
+      "referenceFrontage": {
+        "endpoints": [
+          [
+            210.22406396310544,
+            -211.6650479082018
+          ],
+          [
+            232.7941618791665,
+            -237.4908208148554
+          ]
+        ],
+        "length": 34.29839451295973,
+        "midpoint": [
+          221.50911292113597,
+          -224.5779343615286
+        ],
+        "frontNormal": [
+          -0.7529732301870646,
+          -0.6580511489403066
+        ],
+        "yawForLocalNegativeZ": 0.8525687102719679,
+        "limitation": "Facade endpoints interpreted from current OSM footprint and official operator front images; simplified model width/depth remain estimates."
+      },
+      "coordinateMeaning": "Mapped entrance coordinate; simplified body centre is offset behind the NW frontage in local x/z."
+    },
+    {
+      "id": "paris",
+      "name": "H\u00f4tel de Paris Monte-Carlo",
+      "longitudeLatitude": [
+        7.426994,
+        43.738821
+      ],
+      "x": 140.803,
+      "z": -183.718,
+      "w": 53,
+      "d": 48,
+      "height": 28,
+      "angle": 1.5707963267948966,
+      "features": [
+        "rounded rotunda",
+        "slate mansard roof",
+        "balcony bands",
+        "stone pilasters",
+        "entrance canopy"
+      ]
+    },
+    {
+      "id": "cafe",
+      "name": "Caf\u00e9 de Paris Monte-Carlo",
+      "longitudeLatitude": [
+        7.4278595,
+        43.7395874
+      ],
+      "x": 226.218,
+      "z": -296.942,
+      "w": 46,
+      "d": 32,
+      "height": 14,
+      "angle": 2.422,
+      "features": [
+        "stepped terrace levels",
+        "green awnings",
+        "arcaded brasserie",
+        "rooftop garden"
+      ],
+      "coordinateMeaning": "Mapped amenity coordinate; x/z use outer-building centroid."
+    },
+    {
+      "id": "fairmont",
+      "name": "Fairmont Monte Carlo",
+      "longitudeLatitude": [
+        7.429895,
+        43.740065
+      ],
+      "x": 377.028,
+      "z": -317.451,
+      "w": 116,
+      "d": 170,
+      "height": 28,
+      "angle": 0,
+      "overhead": true,
+      "minimumUnderside": 27,
+      "features": [
+        "long layered white balconies",
+        "curved seafront wings",
+        "hairpin frontage",
+        "rooftop pool",
+        "hotel over tunnel"
+      ]
+    },
+    {
+      "id": "church",
+      "name": "Sainte-D\u00e9vote Church",
+      "longitudeLatitude": [
+        7.420752,
+        43.73789
+      ],
+      "x": -363.814,
+      "z": -89.879,
+      "w": 17,
+      "d": 26,
+      "height": 10,
+      "angle": 0.21,
+      "features": [
+        "terracotta pitched roof",
+        "bell tower",
+        "rose window",
+        "cross",
+        "church forecourt"
+      ]
+    },
+    {
+      "id": "hermitage",
+      "name": "H\u00f4tel Hermitage Monte-Carlo",
+      "longitudeLatitude": [
+        7.4261,
+        43.7394
+      ],
+      "x": 70.034,
+      "z": -249.391,
+      "w": 54,
+      "d": 36,
+      "height": 23,
+      "angle": 0.2,
+      "features": [
+        "Belle \u00c9poque corner pavilions",
+        "glass dome",
+        "mansard roof",
+        "balcony bands"
+      ]
+    },
+    {
+      "id": "palace",
+      "name": "Prince's Palace of Monaco",
+      "longitudeLatitude": [
+        7.42081,
+        43.73112
+      ],
+      "x": -373.474,
+      "z": 662.117,
+      "w": 84,
+      "d": 43,
+      "height": 17,
+      "angle": -0.25,
+      "features": [
+        "square defensive towers",
+        "courtyard wings",
+        "terracotta roofs",
+        "Monegasque flag"
+      ]
+    }
+  ],
+  "mappedReference": {
+    "attribution": "\u00a9 OpenStreetMap contributors",
+    "licence": "ODbL 1.0",
+    "licenceUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "dataSource": "https://www.openstreetmap.org/copyright",
+    "sourceHashes": [
+      {
+        "file": "osm-circuit-relation-148194-v61.xml",
+        "sha256": "86bb90744b44f7ba073a104f006915629f5ba3a48191b55ee75121614ecbb102",
+        "complete": true
+      },
+      {
+        "file": "osm-casino-complex-way-161769674.xml",
+        "sha256": "c8fa5a60e24a402609831b399d60b7ec6a3ca2477660f5fab7604242cdb0dd28",
+        "complete": true
+      },
+      {
+        "file": "osm-place-casino-relation-11144655.xml",
+        "sha256": "83290eaaff7813b233b8c209edb8556942580fd215f59c9e47cb314046ad61b4",
+        "complete": true
+      },
+      {
+        "file": "osm-casino-square-bbox.xml",
+        "sha256": "1837acd3bc10a0ce4b142c30ef8b961684a7a38683eab967606198f346792dde",
+        "complete": false
+      }
+    ],
+    "roadCheck": {
+      "roadChanged": false,
+      "maxCasinoSourceNodeDistance": 1.735,
+      "maxNouvelleSourceNodeDistance": 2.505,
+      "limitations": "Approximate nearest 3m samples, not surveyed race-day road edges or heights."
+    }
+  },
+  "square": {
+    "x": 194.879,
+    "z": -242.69,
+    "w": 65.371,
+    "d": 75.253,
+    "angle": 0,
+    "estimatedGardenBeds": true
+  }
+}

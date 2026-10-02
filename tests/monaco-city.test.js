@@ -1,7 +1,7 @@
 import {describe,it,expect,vi,beforeAll,afterAll} from 'vitest';
 import * as THREE from 'three';
 import {circuit} from '../src/track/circuits/monaco.js';
-import landmarkData from '../src/track/data/monaco-landmarks-2026-v3.json';
+import landmarkData from '../src/track/data/monaco-landmarks-2026-v4.json';
 import {buildTrack} from '../src/track/builder.js';
 import {createTerrain} from '../src/track/terrain.js';
 import {createSceneryContext} from '../src/track/scenery/helpers.js';
@@ -21,7 +21,7 @@ describe('Monaco street fronts and identifiable landmarks',()=>{
     expect(data.monacoCity.streetFronts).toBeGreaterThan(100);
     expect(data.monacoCity.terraces).toBeGreaterThan(200);
     for(const p of data.monacoLandmarks){expect(p.features.length).toBeGreaterThanOrEqual(4);expect(p.name).toBeTruthy();}
-    expect(ctx.group.getObjectByName('Casino paired copper tower dome')).toBeTruthy();
+    expect(ctx.group.getObjectByName('Casino paired mosaic dome')).toBeTruthy();
     expect(ctx.group.getObjectByName('Paris rounded stone rotunda')).toBeTruthy();
     expect(ctx.group.getObjectByName('Fairmont rooftop pool')).toBeTruthy();
     expect(ctx.group.getObjectByName('Sainte Dévote rose window')).toBeTruthy();
@@ -36,6 +36,26 @@ describe('Monaco street fronts and identifiable landmarks',()=>{
     const fairmont=ctx.group.userData.monacoLandmarks.find(p=>p.id==='fairmont');
     expect(fairmont.minimumUnderside).toBeGreaterThanOrEqual(27);expect(fairmont.footprints.length).toBeGreaterThan(12);
     for(const p of fairmont.footprints){const c=Math.cos(p.angle),s=Math.sin(p.angle);for(const q of track.samples){const dx=q.pos.x-p.x,dz=q.pos.z-p.z;if(Math.abs(dx*c-dz*s)<p.w/2+q.bound+1.5&&Math.abs(dx*s+dz*c)<p.d/2+q.bound+1.5)expect(p.minY-q.pos.y).toBeGreaterThan(6.3);}}
+  });
+  it('exposes the casino frontage from the mapped square and keeps its clock and domes in low graphics',()=>{
+    const {ctx,track,detail}=create();detail.visible=false;ctx.group.updateMatrixWorld(true);
+    const casino=ctx.group.getObjectByName('Casino de Monte-Carlo — ornate Belle Époque landmark');
+    const clock=ctx.group.getObjectByName('Casino clock face');
+    const target=clock.getWorldPosition(new THREE.Vector3());
+    const ray=new THREE.Raycaster();
+    const origin=track.samples[280].pos.clone().add(new THREE.Vector3(0,2.2,0));
+    ray.set(origin,target.clone().sub(origin).normalize());
+    const first=ray.intersectObjects(ctx.group.children,true).find(hit=>hit.object.visible&&hit.distance<=origin.distanceTo(target)+.5);
+    expect(first).toBeTruthy();
+    let parent=first.object;while(parent&&parent!==casino)parent=parent.parent;
+    expect(parent).toBe(casino);
+    expect(clock.parent).toBe(casino);expect(clock.visible).toBe(true);
+    const bounds=new THREE.Box3().setFromObject(casino);
+    expect(bounds.max.y-bounds.min.y).toBeGreaterThan(23);
+    expect(bounds.max.y-bounds.min.y).toBeLessThan(25);
+    const landmark=ctx.group.userData.monacoLandmarks.find(p=>p.id==='casino');
+    const frontage=new THREE.Vector3(-Math.sin(landmark.angle),0,-Math.cos(landmark.angle));
+    expect(frontage.dot(new THREE.Vector3(-.75297,0,-.65805))).toBeGreaterThan(.999);
   });
   it('preserves silhouettes when facade detail is hidden, and does not consume the marina random sequence',()=>{
     const {ctx,detail}=create(),reference=create(),count=ctx.group.children.length;
