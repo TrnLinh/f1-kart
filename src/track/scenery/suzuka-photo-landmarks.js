@@ -89,12 +89,15 @@ export function suzukaPhotoLandmarks(ctx,anchors,detail){
   for(let distance=-90;distance<=210;distance+=10){
     const dist=(distance+length)%length,s=ctx.samples.reduce((a,b)=>Math.abs(a.dist-dist)<Math.abs(b.dist-dist)?a:b);
     for(let offset=63;offset<=139;offset+=8){
-      const p={x:s.pos.x+s.normal.x*offset,z:s.pos.z+s.normal.z*offset,w:8.02,d:10.02,angle:Math.atan2(s.tangent.x,s.tangent.z)};
+      const p={x:s.pos.x+s.normal.x*offset,z:s.pos.z+s.normal.z*offset,w:8.3,d:10.3,angle:Math.atan2(s.tangent.x,s.tangent.z)};
       if(!suzukaFootprintClear(ctx.samples,p,2))continue;
-      const start=paving.length/3;
-      for(const [x,z] of [[-p.w/2,-p.d/2],[p.w/2,-p.d/2],[p.w/2,p.d/2],[-p.w/2,p.d/2]]){const q=local(p,x,z);paving.push(q.x,ctx.groundAt(q.x,q.z)+.1,q.z);}
-      indices.push(start,start+2,start+1,start,start+3,start+2);data.paddockSurfaceFootprints.push({...p,margin:2});
-      if(offset>112&&distance%30===0){p.y=ctx.groundAt(p.x,p.z)+.12;box(fine,p,0,0,0,7,.018,.07,0xd3d6c8);}
+      const start=paving.length/3,columns=3,rows=4;
+      // Subdivide below the display terrain spacing so a flat cell cannot
+      // cut through the curved GSI ground and expose grass within the apron.
+      for(let row=0;row<=rows;row++)for(let column=0;column<=columns;column++){const q=local(p,(column/columns-.5)*p.w,(row/rows-.5)*p.d);paving.push(q.x,ctx.groundAt(q.x,q.z)+.24,q.z);}
+      for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){const a=start+row*(columns+1)+column,b=a+columns+1;indices.push(a,b,a+1,a+1,b,b+1);}
+      data.paddockSurfaceFootprints.push({...p,margin:2});
+      if(offset>112&&distance%30===0){p.y=ctx.groundAt(p.x,p.z)+.27;box(fine,p,0,0,0,7,.018,.07,0xd3d6c8);}
       anchors.push({x:p.x,z:p.z,r:6});
     }
   }
