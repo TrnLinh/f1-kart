@@ -34,10 +34,12 @@ try{
   for(const name of ['estimated permanent pit complex','estimated main grandstand','Circuit Wheel'])if(!result.names.some(n=>n.includes(name)))throw Error(`Missing ${name}`);
   // Both groups exist even when initially low; live switching is reversible.
   result.toggle=await page.evaluate(()=>{const g=window.__game();g.scenery.setQuality('high');const h=g.scenery.group.children.find(o=>o.name.includes('seat, facade'));const high=h.visible;g.scenery.setQuality('low');const low=h.visible;g.scenery.setQuality(g.pipeline.quality);return {high,low};});
-  for(const [name,distance] of [['pits',70],['underpass',2320],['bridge',4690],['esses',1050]]){
+  for(const [name,distance] of [['pits',70],['control-tower',205],['underpass',2320],['bridge',4690],['esses',1050]]){
    await page.evaluate(distance=>{const g=window.__game();const s=g.track.samples.reduce((a,b)=>Math.abs(b.dist-distance)<Math.abs(a.dist-distance)?b:a);const heading=Math.atan2(s.tangent.x,s.tangent.z);g.physics.place(s.pos,heading);g.locator.reset(g.track.samples.indexOf(s));g.chase.snapTo(g.physics.position,heading);g.state='running';g.input.get=()=>({throttle:0,brake:0,steer:0,reset:false});g.update(1/60);g.state='paused';g.hud.el.style.display='none';},distance);
    await page.screenshot({path:`scratch/suzuka-2026-${tier}-${name}.png`});
   }
+  await page.evaluate(()=>{const g=window.__game(),p=g.scenery.group.userData.suzukaPhotoReview.footprints.find(p=>p.name.includes('Center House'));g.scene.fog=null;g.camera.near=2;g.camera.updateProjectionMatrix();g.camera.up.set(0,1,0);g.camera.position.set(p.x+120,p.y+100,p.z+65);g.camera.lookAt(p.x,p.y+3,p.z);g.pipeline.render(g.scene,g.camera);});
+  await page.screenshot({path:`scratch/suzuka-2026-${tier}-paddock-photo-review.png`});
   await page.evaluate(()=>{const g=window.__game();g.scene.fog=null;g.camera.near=5;g.camera.far=10000;g.camera.updateProjectionMatrix();g.camera.position.set(100,2200,900);g.camera.up.set(0,0,-1);g.camera.lookAt(100,0,50);g.pipeline.render(g.scene,g.camera);});
   await page.screenshot({path:`scratch/suzuka-2026-${tier}-overview.png`});report.push(result);await page.close();
  }

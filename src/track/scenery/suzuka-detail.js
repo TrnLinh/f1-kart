@@ -1,26 +1,34 @@
 import * as THREE from 'three';
+import { suzukaFootprintClear, suzukaPhotoLandmarks } from './suzuka-photo-landmarks.js';
 
 // Original metre-scale landmark approximations. Positions/footprints are estimates,
 // not surveyed buildings. GSI ground is sampled separately from the elevated road.
 export function suzukaDetail(ctx) {
   const detail = new THREE.Group(); detail.name = 'Suzuka — seat, facade and undergrowth detail';
+  detail.visible=ctx.quality!=='low';
   ctx.qualityGroups.push(detail); ctx.group.add(detail);
   const materials = new Map();
   const mat = color => { if (!materials.has(color)) materials.set(color,new THREE.MeshStandardMaterial({color,roughness:0.85})); return materials.get(color); };
   const boxGeo=new THREE.BoxGeometry(1,1,1);
   const box=(parent,x,y,z,w,h,d,color)=>{const m=new THREE.Mesh(boxGeo,mat(color));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
   const anchors=[];
+  const groundLocal=(g,x,z)=>{const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);return ctx.groundAt(g.position.x+x*c+z*s,g.position.z-x*s+z*c)-g.position.y;};
+  function groundedPost(g,x,z,top,w=.65){
+    const bottom=groundLocal(g,x,z);if(top<=bottom)return;
+    box(g,x,(top+bottom)/2,z,w,top-bottom,w,0x858b8d);
+    (g.userData.supports??=[]).push({x,z,bottom,top});
+  }
   function landmark(distance,side,offset,width,depth,name) {
     const s=ctx.samples.reduce((a,b)=>Math.abs(b.dist-distance)<Math.abs(a.dist-distance)?b:a);
     const x=s.pos.x+s.normal.x*side*offset,z=s.pos.z+s.normal.z*side*offset;
     const heading=Math.atan2(s.tangent.x,s.tangent.z);
-    // Test the full footprint, including roof overhang, in the local road frame.
-    for(const u of [-depth/2,0,depth/2]) for(const v of [-width/2,0,width/2]) {
-      if(!ctx.isClear(x+s.normal.x*u+s.tangent.x*v,z+s.normal.z*u+s.tangent.z*v,4)) return null;
-    }
+    // Complete rectangular envelope includes every road branch and roof edge.
+    const footprint={x,z,w:depth,d:width,angle:heading,name};
+    if(!suzukaFootprintClear(ctx.samples,footprint,4))return null;
     const group=new THREE.Group();group.name=name;group.position.set(x,ctx.groundAt(x,z),z);group.rotation.y=heading;
     const high=new THREE.Group();high.position.copy(group.position);high.rotation.copy(group.rotation);detail.add(high);
-    ctx.group.add(group);anchors.push({x,z,r:Math.hypot(width,depth)/2});return {group,high};
+    ctx.group.add(group);anchors.push({x,z,r:Math.hypot(width,depth)/2});
+    group.userData.footprint=footprint;return {group,high};
   }
   // A visual pit apron follows the published bare earth; race pit access is
   // not implemented, and its width/extent are estimates.
@@ -29,22 +37,41 @@ export function suzukaDetail(ctx) {
   const apronPositions=[],apronIndices=[];
   apronSamples.forEach((s,i)=>{for(const offset of [23,32]){const x=s.pos.x+s.normal.x*offset,z=s.pos.z+s.normal.z*offset;apronPositions.push(x,ctx.groundAt(x,z)+0.08,z);}if(i){const a=(i-1)*2;apronIndices.push(a,a+1,a+2,a+1,a+3,a+2);}});
   const apronGeometry=new THREE.BufferGeometry();apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apronPositions,3));apronGeometry.setIndex(apronIndices);apronGeometry.computeVertexNormals();const apron=new THREE.Mesh(apronGeometry,mat(0x747572));apron.name='Suzuka — estimated visual pit apron';ctx.group.add(apron);
-  const pit=landmark(60,1,45,260,22,'Suzuka — estimated permanent pit complex');
+  const pit=landmark(60,1,45,270,27,'Suzuka — estimated permanent pit complex');
   if(pit){const {group,high}=pit;
-    box(group,0,5.5,0,22,11,260,0xd9dbd7);box(group,0,11.5,0,27,1.3,270,0xe7e5df);
-    for(let i=0;i<32;i++){const z=-125+i*8;
-      box(high,11.1,2.7,z,0.18,4.7,6.8,0x53616c);box(high,11.3,7.9,z,0.2,2.3,6.8,0x354e60);
-      box(high,12.5,5.6,z,3.2,0.3,7.8,0xb9c2c5);box(high,11.4,5.9,z,0.22,0.3,6.6,i%2?0xe6e6de:0xcd382c);
+    const floors=[];
+    for(let section=0;section<8;section++){
+      const z=-115.5+section*33;
+      // Longitudinal sections follow the existing GSI ground grade rather
+      // than suspending one 260m box over the downhill end of the straight.
+      const floor=Math.max(...[-11,11].flatMap(x=>[z-16,z,z+16].map(zz=>groundLocal(group,x,zz))))+.08;floors.push(floor);
+      box(group,0,floor+2.05,z,22,4.1,33,0xd9dbd7);
+      box(group,-3,floor+5.8,z,16,3.2,32.9,0xd9dbd7);box(group,5.13,floor+5.8,z,.22,2.7,32.7,0x354e60);
+      box(group,0,floor+4.25,z,25,.32,33,0xdce1d9);box(group,0,floor+7.55,z,26,.35,33,0xdce1d9);
+      box(group,-4,floor+9.5,z,1.0,3.5,28,0xbbc7c4);
+      const roof=box(group,0,floor+11.3,z,27,.4,30,0xe7e5df);roof.rotation.z=-.045;
+      box(group,12.45,floor+8.3,z,.2,1.25,29,0x91a4a2);
+      for(const x of [-10.7,10.7])for(const zz of [z-15,z+15])groundedPost(group,x,zz,floor+.1);
+    }
+    // Forty-eight permanent garages are published by the operator; the 2026
+    // FIA team allocation subdivides bays differently. Spacing is estimated.
+    group.userData.garageBays=48;group.userData.frontLocalAxis='+x';
+    for(let i=0;i<48;i++){const z=-126.9+i*5.4;
+      const floor=floors[Math.min(7,Math.floor((z+132)/33))];
+      box(group,11.1,floor+1.65,z,0.18,3.1,4.4,0x53616c);
+      box(high,5.3,floor+5.8,z,.15,2.7,.18,0xdfe3da);
+      box(high,12.5,floor+4.45,z,2,.22,5.2,0xb9c2c5);box(high,11.4,floor+3.8,z,.22,.3,4.4,i%2?0xe6e6de:0xcd382c);
     }
   }
-  const stand=landmark(80,-1,52,290,30,'Suzuka — estimated main grandstand');
+  const stand=landmark(80,-1,52,300,35,'Suzuka — estimated main grandstand');
   if(stand){const {group,high}=stand;
     const seats=new THREE.InstancedMesh(boxGeo,mat(0xffffff),12*230);const seatDummy=new THREE.Object3D();high.add(seats);
     for(let row=0;row<12;row++){box(group,-12+row*2,1+row*0.7,0,2.2,0.9,290,0xc7c8c5);
       for(let seat=0;seat<230;seat++){seatDummy.position.set(-12+row*2,1.75+row*0.7,-143+seat*1.25);seatDummy.scale.set(0.8,0.5,0.85);seatDummy.updateMatrix();seats.setMatrixAt(row*230+seat,seatDummy.matrix);seats.setColorAt(row*230+seat,new THREE.Color((Math.floor(seat/20)+row)%3===0?0xd53c35:0xe8ece8));}}
     box(group,0,13,0,35,0.7,300,0xe3e5e3);
-    for(let z=-140;z<=140;z+=20){box(group,15,6.4,z,0.7,13,0.7,0x858b8d);box(high,-14,6.4,z,0.6,13,0.6,0x858b8d);}
+    for(let z=-140;z<=140;z+=20){groundedPost(group,15,z,13,.7);groundedPost(high,-14,z,13,.6);groundedPost(group,-12,z,1);groundedPost(group,10,z,8.7);}
   }
+  suzukaPhotoLandmarks(ctx,anchors,detail);
   // Fixed attraction coordinates outside the main straight, never a random spot.
   const [wx,wz]=ctx.layout.geography.landmarks.wheel;
   anchors.push({x:wx,z:wz,r:43});

@@ -17,6 +17,13 @@ It is projected into WGS84 / UTM zone 53N, resampled at approximately 20m withou
 horizontal compression, and assigned smoothed DEM heights plus an estimated
 bridge. This is not a surveyed or verified 2026 road layout.
 
+The 2026-10-02 surrounding-landmark pass references the operator's February
+2024 paddock facilities photos/sections and current course guide, together with
+FIA's 2026 circuit/pit-lane drawings. Reference facts establish broad site
+relationships; landmark positions and dimensions remain estimates. All added
+architecture is original procedural geometry. No reference image or drawing
+is redistributed. Links and precision notes: `docs/tracks/suzuka-photo-review-2026.md`.
+
 Copyright (c) 2019-2025 Tomislav Bacinger
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

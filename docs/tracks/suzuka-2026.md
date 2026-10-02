@@ -37,6 +37,12 @@ includes an inside pit building with garage bays, upper windows and canopies,
 an outside main grandstand with instanced individual seats and roof supports,
 a visual pit apron, and spatially batched mixed forest and undergrowth.
 Landmark footprints/heights and vegetation locations are estimates.
+The [2026 photo review](suzuka-photo-review-2026.md) adds the pit-exit control
+tower, oval Center House, elevated paddock connector and permanent team-office
+rows. It also adds 48 low-tier garage bays and grade-following hospitality
+sections/roof terraces, using operator facility photos and FIA 2026 diagrams
+for site relationships. Complete footprint checks include all road branches;
+new piers and pit/grandstand columns are grounded individually.
 The Circuit Wheel is fixed outside the main straight at approximately
 136.541219°E, 34.843351°N; this position is visually estimated from GSI reference
 imagery and the [operator park map](https://www.suzukacircuit.jp/park/attraction/images/att_map.jpg).
@@ -58,9 +64,10 @@ into the existing Suzuka layout. Keep default barriers; do not select Spa's.
 Append `src/track/data/suzuka-ATTRIBUTION.md` to the coordinator's distributed
 source notice. The new timing key is `suzuka-metric-gsi-v1`.
 
-Validation: four acceptance tests cover metre scale, crop/source integrity,
+Validation: six acceptance tests cover metre scale, crop/source integrity,
 actual smoothed crossover/locator disambiguation, bare earth under the deck,
-seam and grades. Both graphics tiers complete a fixed-step **130.450s** lap;
+seam and grades, low-tier landmarks and complete-footprint/support checks.
+Both graphics tiers complete a fixed-step **130.450s** lap;
 source/console/browser errors are empty. Rendered terrain triangle heights at
 the crossover asphalt edges/centre are 23.371, 23.331 and 23.376m against the
 lower road's 23.524m. Maximum centreline ground-query difference outside the
