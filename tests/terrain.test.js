@@ -90,14 +90,25 @@ describe("makeGroundHeight", () => {
       }
     });
 
-    it("covers the horizon with a flat far plane below the heightfield", () => {
+    it("covers the horizon without projecting distant faces under the road", () => {
       const { mesh } = createTerrain({ samples: hilly }, { grass: 0x4c9e4a });
-      const far = mesh.children.find(
-        (m) => m.geometry?.parameters?.widthSegments === 1
-      );
+      const [inner, far] = mesh.children;
       expect(far).toBeDefined();
       expect(far.geometry.parameters.width).toBeGreaterThan(4000);
       expect(far.position.y).toBeLessThan(-0.08);
+      const { index, attributes: { position } } = far.geometry;
+      const { width, height } = inner.geometry.parameters;
+      let area = 0;
+      for (let i = 0; i < index.count; i += 3) {
+        const points = [0,1,2].map(j => index.getX(i+j));
+        const x = points.map(j => position.getX(j)), z = points.map(j => position.getZ(j));
+        expect([1,-1].some(sign =>
+          x.every(v => sign*v >= width/2-12.001) || z.every(v => sign*v >= height/2-12.001)
+        )).toBe(true);
+        area += Math.abs((x[1]-x[0])*(z[2]-z[0]) - (x[2]-x[0])*(z[1]-z[0]))/2;
+      }
+      const outer = far.geometry.parameters;
+      expect(area).toBeCloseTo(outer.width*outer.height - (width-24)*(height-24), 1);
     });
   });
 

@@ -16,7 +16,8 @@ export function createSceneryContext(layout, trackData, terrain) {
       const s = samples[i];
       const dx = x - s.pos.x;
       const dz = z - s.pos.z;
-      if (dx * dx + dz * dz < (s.bound + margin) ** 2) return false;
+      const bound = Math.max(s.bound, s.leftBound ?? 0, s.rightBound ?? 0);
+      if (dx * dx + dz * dz < (bound + margin) ** 2) return false;
     }
     return true;
   };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { treeGeometry, treeMaterial } from './foliage.js';
 import geography from '../data/cota-2026.json';
 
 // Original metre-scale interpretation. The 2017 terrain is measured; these
@@ -43,15 +44,15 @@ function beam(items,a,b,r,color,shape='cylinder'){
   items.push({position:av.add(bv).multiplyScalar(.5),quaternion:new THREE.Quaternion().setFromUnitVectors(UP,v.clone().normalize()),
     w:r*2,h:v.length(),d:r*2,color,shape});
 }
-function flush(group,items,name){
+function flush(group,items,name,leaves){
   const buckets=new Map();
   for(const p of items){const key=`${Math.floor((p.x??p.position.x)/256)},${Math.floor((p.z??p.position.z)/256)},${p.shape}`;
     if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(p);}
   const geos={box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(.5,.5,1,6),
-    crown:new THREE.SphereGeometry(.5,8,5)};
+    crown:treeGeometry()};
   const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8});
   const matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),color=new THREE.Color();
-  for(const [key,list]of buckets){const mesh=new THREE.InstancedMesh(geos[list[0].shape],mat,list.length);
+  for(const [key,list]of buckets){const mesh=new THREE.InstancedMesh(geos[list[0].shape],list[0].shape==='crown'?leaves:mat,list.length);
     mesh.name=`${name} ${key}`;mesh.castShadow=true;mesh.receiveShadow=true;
     mesh.userData.cotaRoles=list.map(p=>p.role??null);
     list.forEach((p,i)=>{q.copy(p.quaternion??new THREE.Quaternion().setFromAxisAngle(UP,p.angle??0));
@@ -304,12 +305,11 @@ function vegetation(ctx,main,detail){
     if(ctx.group.userData.cota.landmarks.some(l=>{const p=l.pose,dx=x-p.x,dz=z-p.z;
       return Math.abs(dx*p.tx+dz*p.tz)<l.length/2+7&&Math.abs(dx*p.nx+dz*p.nz)<l.depth/2+7;}))continue;
     const p={x,z,y:groundAt(x,z),tx:1,tz:0,nx:0,nz:1},h=3+rand()*6;
-    box(main,p,0,h*.42,0,.45,h*.84,.45,0x776853);
-    box(main,p,0,h*.78,0,4+rand()*4,h*.56,4+rand()*3,rand()<.5?0x66744b:0x737e50);
+    box(main,p,0,0,0,5+rand()*4,h,5+rand()*3,rand()<.5?0xffedbc:0xe6e2c4);
     main[main.length-1].shape='crown';
-    box(detail,p,1.4,h*.86,.6,4,h*.4,3.6,0x7e8856);detail[detail.length-1].shape='crown';
+    box(detail,p,1.4,-.2,.6,4,h*.68,3.6,0xe8d6b4);detail[detail.length-1].shape='crown';
     for(let j=0;j<3;j++){
-      box(detail,p,(rand()-.5)*7,.4,(rand()-.5)*7,1.1,.8,1,0x87875d);detail[detail.length-1].shape='crown';}
+      box(detail,p,(rand()-.5)*7,-.6,(rand()-.5)*7,2,1.4,2,0xeee2bf);detail[detail.length-1].shape='crown';}
   }
 }
 export function cotaDetail(ctx){
@@ -321,6 +321,7 @@ export function cotaDetail(ctx){
   for(const[anchor,side,length]of[['start',1,250],['turn1',1,135],['esses',1,100],
     ['turn11',1,110],['turn12',1,130],['stadium',-1,100]])stand(ctx,anchor,side,length,main,detail);
   runoff(ctx);vegetation(ctx,main,detail);
-  flush(ctx.group,main,'COTA persistent structures / Texas oaks');flush(high,detail,'COTA seats / lattice / foliage');
+  const leaves=treeMaterial(ctx);
+  flush(ctx.group,main,'COTA persistent structures / Texas oaks',leaves);flush(high,detail,'COTA seats / lattice / foliage',leaves);
   ctx.group.userData.cota.instanceCounts={main:main.length,high:detail.length};
 }

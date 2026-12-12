@@ -20,7 +20,10 @@ try {
     page.on("console", m => { if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) errors.push(m.text()); });
     page.on("response", r => { if (r.status() >= 400 && !r.url().endsWith("/favicon.ico")) errors.push(`HTTP ${r.status()} ${r.url()}`); });
     await page.goto(`${base}/?track=${id}&auto=1&gfx=high`, { waitUntil: "networkidle" });
-    await page.evaluate(async () => { await window.__game().scenery.ready; });
+    await page.evaluate(async () => {
+      const g = window.__game();
+      await Promise.all([g.scenery.ready, g.car.ready, g.terrain.ready]);
+    });
     const lap = await page.evaluate(() => {
       const g = window.__game();
       g.renderer.setAnimationLoop(null);
@@ -42,7 +45,7 @@ try {
       for (const s of g.track.samples) {
         if (s.lift > 0.1) continue; // the deck's ground is deliberately lower
         for (const side of [-1, 0, 1]) {
-          const h = meshHeight(s.pos.x + s.normal.x*g.track.halfWidth*side, s.pos.z + s.normal.z*g.track.halfWidth*side);
+          const h = meshHeight(s.pos.x + s.normal.x*s.halfWidth*side, s.pos.z + s.normal.z*s.halfWidth*side);
           if (h != null) groundIntrusion = Math.max(groundIntrusion, h - s.pos.y);
         }
       }
@@ -56,11 +59,48 @@ try {
           precision: g.layout.reconstruction?.label ?? (g.layout.geography ? "Spa geographic pilot" : "Legacy procedural circuit"),
           timingId: g.layout.timingId ?? g.layout.id,
           bestSaved: localStorage.getItem(`f1kart:best:${g.layout.timingId ?? g.layout.id}`) != null,
+          carLoaded: !!g.car.group.getObjectByName("Monocoque") && g.car.wheels.length === 4,
+          profile: !!g.layout.widthCm, sky: !!g.sky.material.map,
           terrainVertices: g.terrain.mesh.children[0].geometry.attributes.position.count, groundIntrusion };
       } finally { g.pipeline.render = render; }
     });
     assert(lap.lapMs != null && lap.bestSaved, `${id}: lap/timing failed ${JSON.stringify(lap)}`);
+    assert(lap.carLoaded && lap.sky, `${id}: model or sky did not load`);
+    assert(lap.profile === ["monza","silverstone","suzuka","spa","bahrain","interlagos","cota"].includes(id),
+      `${id}: incorrect width data selection`);
     assert(lap.groundIntrusion < 0.05, `${id}: rendered ground intrudes ${lap.groundIntrusion.toFixed(3)}m into asphalt`);
+    // Geometry queries alone missed two view-dependent failures: a black
+    // bloom pass at Roggia and sand occluding the final straight at Lusail.
+    const station = { monza:1600, qatar:4530 }[id];
+    if (station) {
+      const [red, green, blue] = await page.evaluate(distance => {
+        const g = window.__game(), i = Math.round(distance/g.track.samples[1].dist);
+        const s = g.track.samples[i], canvas = g.renderer.domElement;
+        const { width, height } = canvas;
+        const input = g.input.get;
+        try {
+          g.pipeline.setSize(800,450);
+          g.chase.onboard = true;
+          g.physics.place(s.pos, Math.atan2(s.tangent.x,s.tangent.z));
+          g.locator.reset(i);
+          g.chase.snapTo(g.physics.position,g.physics.heading);
+          g.car.group.rotation.x = -Math.atan(s.grade);
+          g.input.get = () => ({ throttle:0, brake:0, steer:0, reset:false });
+          g.state = "running";
+          g.update(1/60);
+          const probe = document.createElement("canvas").getContext("2d");
+          probe.drawImage(canvas,380,212,40,26,0,0,1,1);
+          return Array.from(probe.getImageData(0,0,1,1).data);
+        } finally {
+          g.state = "paused";
+          g.chase.onboard = false;
+          g.input.get = input;
+          g.pipeline.setSize(width,height);
+        }
+      }, station);
+      assert(Math.min(red,green,blue)>30 && red-blue<24,
+        `${id}: onboard asphalt obscured at ${station}m: rgb(${red},${green},${blue})`);
+    }
     for (const [name, fraction] of [["start", 0.01], ["corner", 0.25]]) {
       await page.evaluate(f => {
         const g = window.__game(), i = Math.floor(g.track.samples.length * f), s = g.track.samples[i];
@@ -138,6 +178,13 @@ try {
     await page.keyboard.down("a");
     const steering = await page.evaluate(() => { const g = window.__game(), before=g.physics.heading; for(let i=0;i<12;i++)g.update(1/60); return Math.abs(g.physics.heading-before); });
     await page.keyboard.up("a"); assert(steering > 0.001, `${id}: steering failed`);
+    await page.keyboard.press("c");
+    const onboard = await page.evaluate(() => {
+      const g = window.__game(); g.update(1/60);
+      return g.chase.onboard && g.camera.position.distanceTo(g.physics.position) < 2;
+    });
+    assert(onboard, `${id}: onboard camera failed`);
+    await page.keyboard.press("c");
     await page.keyboard.press("Escape");
     const paused = await page.evaluate(() => { const g = window.__game(), t=g.timer.currentMs; g.update(1); return g.state === "paused" && g.timer.currentMs === t; });
     assert(paused, `${id}: pause failed`); await page.keyboard.press("Escape");
@@ -145,14 +192,44 @@ try {
       const g = window.__game(), s = g.track.samples[g.locator.prev];
       g.physics.position.copy(s.pos).addScaledVector(s.normal, s.bound + 20);
       g.update(1/60); const at=g.locator.update(g.physics.position);
-      return { lateral: Math.abs(at.lateral), limit: g.track.samples[at.index].bound };
+      return { lateral: Math.abs(at.lateral), limit: at.bound };
     });
     assert(offtrack.lateral <= offtrack.limit + 0.2, `${id}: wall clamp failed`);
     await page.keyboard.down("r");
     const reset = await page.evaluate(() => { const g=window.__game();g.update(1/60); return Math.abs(g.locator.update(g.physics.position).lateral); });
     await page.keyboard.up("r"); assert(reset < 0.2, `${id}: reset failed`);
+    // Drive laterally from asphalt across the painted edge at each tagged
+    // bend. Never disable the collision, grip or invalid-lap logic.
+    const verges = await page.evaluate(() => {
+      const g = window.__game(), ss = g.track.samples, results = [];
+      for (const side of [-1, 1]) {
+        const prop = side < 0 ? "leftSurface" : "rightSurface";
+        for (let i = 0; i < ss.length; i++) {
+          if (!ss[i][prop]) continue;
+          const first = i;
+          while (ss[i+1]?.[prop] === ss[first][prop]) i++;
+          const index = Math.round((first+i)/2), s = ss[index];
+          g.physics.place(s.pos, Math.atan2(s.normal.x*side, s.normal.z*side));
+          g.locator.reset(index);
+          g.physics.fwd = 26;
+          g.physics.velocity.copy(s.normal).multiplyScalar(side*26);
+          g.lapInvalid = false;
+          let crossed = false, outside = false;
+          for (let j = 0; j < 100; j++) {
+            g.update(1/60);
+            const at = g.locator.update(g.physics.position);
+            if (at.lateral*side > at.halfWidth+1.4 && at.verge === s[prop]) crossed = true;
+            if (Math.abs(at.lateral) > at.bound-.85) outside = true;
+          }
+          results.push({ station: Math.round(s.dist), type: s[prop], crossed, invalid: g.lapInvalid, outside });
+        }
+      }
+      return results;
+    });
+    for (const v of verges) assert(v.crossed && v.invalid && !v.outside,
+      `${id}: runoff failure at ${JSON.stringify(v)}`);
     assert(errors.length === 0, `${id}: ${errors.join("\n")}`);
-    const report = { id, ...lap, rendering, graphics: { hiddenOnLow, restored }, controls: { speed, braking, steering, paused, offtrack, reset }, errors };
+    const report = { id, ...lap, rendering, graphics: { hiddenOnLow, restored }, verges: verges.length, controls: { speed, braking, steering, paused, offtrack, reset }, errors };
     reports.push(report); console.log(JSON.stringify(report));
     await writeFile(`${output}/report.json`, JSON.stringify(reports, null, 2));
     await context.close();

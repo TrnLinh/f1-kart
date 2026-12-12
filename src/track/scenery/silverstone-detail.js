@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { treeGeometry, treeMaterial } from './foliage.js';
 import geography from '../data/silverstone-2026.json';
 import { silverstonePhotoLandmarks, silverstoneParcelContains, silverstoneParcelsOverlap } from './silverstone-photo-landmarks.js';
 
@@ -55,7 +56,7 @@ function box(batch, pose, x,y,z, w,h,d, color) {
     angle:Math.atan2(-pose.tz,pose.tx),color});
 }
 
-function flush(group, batch, name) {
+function flush(group, batch, name, leaves) {
   if (!batch.length) return;
   const buckets = new Map();
   for(const p of batch) {
@@ -63,10 +64,11 @@ function flush(group, batch, name) {
     if(!buckets.has(key))buckets.set(key,[]);
     buckets.get(key).push(p);
   }
-  const boxGeo=new THREE.BoxGeometry(1,1,1),crownGeo=new THREE.SphereGeometry(.5,7,5);
+  const boxGeo=new THREE.BoxGeometry(1,1,1),crownGeo=treeGeometry();
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.78});
   for(const [key,items] of buckets) {
-  const mesh = new THREE.InstancedMesh(items[0].shape==='crown'?crownGeo:boxGeo,material,items.length);
+  const canopy = items[0].shape === 'crown';
+  const mesh = new THREE.InstancedMesh(canopy?crownGeo:boxGeo,canopy?leaves:material,items.length);
   mesh.name = `${name} ${key}`; mesh.castShadow = true; mesh.receiveShadow = true;
   const matrix = new THREE.Matrix4(), quat = new THREE.Quaternion(), color = new THREE.Color();
   items.forEach((p,i) => {
@@ -178,10 +180,9 @@ function hedges(ctx,main,detail) {
     if(!isClear(x,z,7)||ctx.group.userData.silverstonePhotoReview?.footprints.some(p=>silverstoneParcelContains(p,x,z,7)))continue;
     const p={x,z,y:groundAt(x,z),tx:1,tz:0,nx:0,nz:1},h=5+rand()*5;
     // Broad deciduous crowns suit the open former airfield; deliberately sparse.
-    box(main,p,0,h*.42,0,.55,h*.84,.55,0x74624b);
-    box(main,p,0,h*.8,0,4+rand()*2.5,h*.55,4+rand()*2,0x53654b);
+    box(main,p,0,0,0,5+rand()*2.5,h,5+rand()*2,0xdfe8e2);
     main[main.length-1].shape='crown';
-    box(detail,p,1.4,h*.9,.8,3.4,h*.4,3.8,0x68794f);
+    box(detail,p,1.4,-.2,.8,4.4,h*.7,4.8,0xefeacb);
     detail[detail.length-1].shape='crown';
   }
 }
@@ -204,7 +205,8 @@ export function silverstoneDetail(ctx) {
     if(p)surface(ctx,p,length,depth,0,0xb5ae91,`${anchor} estimated gravel runoff`);
   }
   hedges(ctx,main,detail);
-  flush(ctx.group,main,'Silverstone structure instances');
-  flush(high,detail,'Silverstone seats facade and vegetation instances');
+  const leaves=treeMaterial(ctx);
+  flush(ctx.group,main,'Silverstone structure instances',leaves);
+  flush(high,detail,'Silverstone seats facade and vegetation instances',leaves);
   ctx.group.userData.silverstone.instanceCounts={main:main.length,detail:detail.length};
 }

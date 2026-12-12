@@ -1,8 +1,12 @@
 import * as THREE from "three";
-import { makeNoiseTexture } from "./textures.js";
 import { smoothRoadHeights } from "./profile.js";
-import { addSpaBarriers } from "./spa-trackside.js";
+import { addSpaBarriers, addBrakingBoards, fenceTexture } from "./spa-trackside.js";
 import { createRunoffZones } from "./runoff.js";
+import { roadHalfWidth, wallDistance } from "./sections.js";
+import { addCornerVerges } from "./corner-verges.js";
+import { racingSurface, racingKerbs, surfacePhoto } from "./race-surface.js";
+import { addStartingGrid, fitPitWall } from "./grid.js";
+import { eventCourse } from "./scenery/event-course.js";
 
 // Tile length that divides the lap into a whole number of tiles, so the
 // road texture's v coordinate wraps seamlessly at the start line.
@@ -11,13 +15,10 @@ export function roadTile(length, target = 16) {
 }
 
 const SAMPLE_SPACING = 3; // meters between centerline samples
-const KERB_CURVATURE = 0.012; // 1/m — kerbs where corners are tighter than ~83 m radius
-const KERB_WIDTH = 1.4;
 const WALL_HEIGHT = 1.0;
 const BRIDGE_RAIL = 1.4; // wall hugs the road on elevated sections
 
-export function buildTrack(layout) {
-  const surfaceDetail = layout.surfaceDetail ?? Boolean(layout.geography);
+export function circuitCurve(layout) {
   const pts = layout.points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
   if (layout.geography) {
     const heights = smoothRoadHeights(pts.map(p => p.y));
@@ -25,6 +26,11 @@ export function buildTrack(layout) {
   }
   const curve = new THREE.CatmullRomCurve3(pts, true, "centripetal", 0.5);
   if (layout.geography) curve.arcLengthDivisions = pts.length * 12;
+  return curve;
+}
+
+export function buildTrack(layout) {
+  const curve = circuitCurve(layout);
   const length = curve.getLength();
   const n = Math.ceil(length / SAMPLE_SPACING);
   const spacing = length / n;
@@ -45,6 +51,7 @@ export function buildTrack(layout) {
       tangent,
       normal,
       dist: i * spacing,
+      halfWidth: roadHalfWidth(layout, i/n),
       curvature: 0,
       bound: 0,
       grade: (next.y - prev.y) / Math.hypot(next.x - prev.x, next.z - prev.z),
@@ -73,7 +80,7 @@ export function buildTrack(layout) {
   // spaced samples are uniform along the curve, so sample i maps approximately
   // to control-point position (i / n) * P — close enough for a 110 m lift ramp.
   const ctrlLift = layout.lift;
-  const P = pts.length;
+  const P = curve.points.length;
   for (let i = 0; i < n; i++) {
     let liftM = 0;
     if (ctrlLift) {
@@ -89,46 +96,21 @@ export function buildTrack(layout) {
   // (or Monaco armco) elsewhere.
   for (const s of samples) {
     const rail = THREE.MathUtils.clamp(s.lift / 4, 0, 1);
-    s.bound = halfWidth + THREE.MathUtils.lerp(layout.boundary, BRIDGE_RAIL, rail);
+    // The estimated widths change inside the previously reserved corridor.
+    // Follow the local deck edge where the overpass runs tight to the road.
+    s.bound = THREE.MathUtils.lerp(halfWidth + layout.boundary, s.halfWidth + BRIDGE_RAIL, rail);
   }
 
   const runoff = createRunoffZones(typeof layout.runoffZones === "function" ? layout.runoffZones(samples) : layout.runoffZones);
 
   const group = new THREE.Group();
   const theme = layout.theme;
+  fitPitWall(layout, samples, length);
+  addCornerVerges(group, layout, samples);
 
   // --- geometry helper: quad strip between two rails of vertices ---
-  function stripGeometry(indices, closed, vertA, vertB, colorAt, flat = false, vAt = null) {
+  function stripGeometry(indices, closed, vertA, vertB, colorAt, vAt = null) {
     const list = closed ? [...indices, indices[0]] : indices;
-    if (flat) {
-      // One quad per segment with a single color — crisp kerb stripes instead
-      // of vertex-color gradients.
-      const segs = list.length - 1;
-      const positions = new Float32Array(segs * 4 * 3);
-      const colors = new Float32Array(segs * 4 * 3);
-      const index = [];
-      const c = new THREE.Color();
-      for (let k = 0; k < segs; k++) {
-        const a0 = vertA(list[k]);
-        const b0 = vertB(list[k]);
-        const a1 = vertA(list[k + 1]);
-        const b1 = vertB(list[k + 1]);
-        positions.set(
-          [a0.x, a0.y, a0.z, b0.x, b0.y, b0.z, a1.x, a1.y, a1.z, b1.x, b1.y, b1.z],
-          k * 12
-        );
-        c.set(colorAt(list[k], k));
-        for (let v = 0; v < 4; v++) colors.set([c.r, c.g, c.b], k * 12 + v * 3);
-        const o = k * 4;
-        index.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-      geo.setIndex(index);
-      geo.computeVertexNormals();
-      return geo;
-    }
     const m = list.length;
     const positions = new Float32Array(m * 2 * 3);
     const colors = new Float32Array(m * 2 * 3);
@@ -167,101 +149,50 @@ export function buildTrack(layout) {
       .add(new THREE.Vector3(0, y, 0));
 
   const allIdx = samples.map((_, i) => i);
-  const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-
-  // Road: asphalt noise over the vertex-color shade wobble
-  const tile = roadTile(length, surfaceDetail ? 4 : 16);
-  const RoadMaterial = surfaceDetail ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
-  const roadMat = new RoadMaterial({
-    vertexColors: true,
-    map: makeNoiseTexture({ seed: 7, size: surfaceDetail ? 256 : 128,
-      floor: 0.78, blotches: surfaceDetail ? 6 : 10 }),
-  });
-  if (surfaceDetail) {
-    roadMat.map?.repeat.set(layout.roadWidth / 4, 1);
-    roadMat.roughness = 0.94;
-  }
-  const asphalt = new THREE.Color(surfaceDetail ? 0x555658 : 0x474c56);
-  const roadGeo = stripGeometry(
-    allIdx,
-    true,
-    (i) => lateral(i, -halfWidth),
-    (i) => lateral(i, halfWidth),
-    (i) => {
-      const v = surfaceDetail ? 1 : 1 + 0.04 * Math.sin(i * 0.13);
-      return asphalt.clone().multiplyScalar(v);
-    },
-    false,
-    (i, k) => (k * spacing) / tile
-  );
-  const road = new THREE.Mesh(roadGeo, roadMat);
-  road.receiveShadow = true;
-  group.add(road);
+  const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  group.add(racingSurface(layout, samples, length, roadTile(length, 3.3)), racingKerbs(layout, samples));
 
   // Edge lines
   for (const side of [-1, 1]) {
     const geo = stripGeometry(
       allIdx,
       true,
-      (i) => lateral(i, side * (halfWidth - 0.35), 0.02),
-      (i) => lateral(i, side * halfWidth, 0.02),
-      () => "#f4f4f0"
+      (i) => lateral(i, side * (samples[i].halfWidth - 0.2), 0.018),
+      (i) => lateral(i, side * samples[i].halfWidth, 0.018),
+      () => "#e7e6dc"
     );
-    group.add(new THREE.Mesh(geo, flatMat));
-  }
-
-  // Kerbs: contiguous runs where the corner is tight, dilated a few samples
-  const kerbMask = new Array(n).fill(false);
-  for (let i = 0; i < n; i++) {
-    if (samples[i].curvature > KERB_CURVATURE)
-      for (let k = -6; k <= 6; k++) kerbMask[(i + k + n) % n] = true;
-  }
-  const runs = [];
-  let run = null;
-  for (let i = 0; i < n; i++) {
-    if (kerbMask[i]) {
-      if (!run) run = [];
-      run.push(i);
-    } else if (run) {
-      runs.push(run);
-      run = null;
-    }
-  }
-  if (run) {
-    // merge a run that wraps the seam
-    if (runs.length && runs[0][0] === 0) runs[0] = [...run, ...runs[0]];
-    else runs.push(run);
-  }
-  for (const indices of runs) {
-    if (indices.length < 4) continue;
-    for (const side of [-1, 1]) {
-      const geo = stripGeometry(
-        indices,
-        false,
-        (i) => lateral(i, side * halfWidth, 0.04),
-        (i) => lateral(i, side * (halfWidth + KERB_WIDTH), 0.02),
-        (i, k) => (layout.kerbColors ?? ["#e0362c", "#f6f3ea"])[k % 2],
-        true
-      );
-      group.add(new THREE.Mesh(geo, flatMat));
-    }
+    const stripe = new THREE.Mesh(geo, flatMat);
+    stripe.receiveShadow = true;
+    group.add(stripe);
   }
 
   // Walls at the physics boundary, with an accent cap stripe
   const wallColor = new THREE.Color(theme.wall);
   const accent = new THREE.Color(theme.accent);
-  if (layout.barrierStyle === "spa") addSpaBarriers(group, samples);
-  else for (const side of [-1, 1]) {
+  const bespoke = layout.barrierStyle === "spa";
+  const dress = eventCourse(group, layout, samples);
+  const addFencing = typeof window !== "undefined" && !bespoke &&
+    !["bahrain", "jeddah"].includes(layout.id);
+  const fenceMat = addFencing ? new THREE.MeshBasicMaterial({
+    map: fenceTexture(), side: THREE.DoubleSide, transparent: true, opacity: .68, depthWrite: false,
+  }) : null;
+  const concrete = bespoke ? null : surfacePhoto("concrete");
+  if (bespoke) addSpaBarriers(group, samples);
+  for (const side of [-1, 1]) {
+    if (bespoke) {
+      dress?.addWalls(side, { indices: allIdx, closed: true });
+      continue;
+    }
+    const wallPoint = (i, offset, height) =>
+      lateral(i, side * (wallDistance(samples[i], side) + offset), height);
     const wallRuns = [];
     if (!runoff.zones.length) wallRuns.push({ indices: allIdx, closed: true });
     else {
       let indices = [];
       for (let i = 0; i < n; i++) {
         const s=samples[i],q=samples[(i+1)%n];
-        const rail=(sample,offset)=>({x:sample.pos.x+sample.normal.x*(sample.bound+offset)*side,
-          z:sample.pos.z+sample.normal.z*(sample.bound+offset)*side});
         if (runoff.opening(s.dist, side) || runoff.opening(q.dist, side) ||
-            [-.4,0,.4].some(offset=>runoff.intersects(rail(s,offset),rail(q,offset)))) {
+            [-.4,0,.4].some(offset=>runoff.intersects(wallPoint(i,offset,0),wallPoint((i+1)%n,offset,0)))) {
           if (indices.length > 1) wallRuns.push({ indices, closed: false });
           indices = [];
         } else {
@@ -272,32 +203,67 @@ export function buildTrack(layout) {
       if (indices.length > 1) wallRuns.push({ indices, closed: false });
     }
     for (const run of wallRuns) {
+      dress?.addWalls(side, run);
       const wallGeo = stripGeometry(
         run.indices,
         run.closed,
-        (i) => lateral(i, side * samples[i].bound),
-        (i) => lateral(i, side * samples[i].bound, WALL_HEIGHT),
-        () => wallColor
+        (i) => wallPoint(i, 0, -0.45),
+        (i) => wallPoint(i, 0, WALL_HEIGHT),
+        () => wallColor,
+        (_, k) => k * spacing / 3.2
       );
       const wall = new THREE.Mesh(
         wallGeo,
         new THREE.MeshLambertMaterial({
           vertexColors: true,
+          map: concrete,
           side: THREE.DoubleSide,
         })
       );
-      wall.castShadow = true;
+      wall.castShadow = wall.receiveShadow = true;
       group.add(wall);
       const capGeo = stripGeometry(
         run.indices,
         run.closed,
-        (i) => lateral(i, side * (samples[i].bound - 0.18), WALL_HEIGHT),
-        (i) => lateral(i, side * (samples[i].bound + 0.18), WALL_HEIGHT),
+        (i) => wallPoint(i, -.12, WALL_HEIGHT),
+        (i) => wallPoint(i, .22, WALL_HEIGHT),
         () => accent
       );
       group.add(new THREE.Mesh(capGeo, flatMat));
+      if (addFencing) {
+        // Leave the Fairmont portals, hairpin retaining walls and sea gallery
+        // open. Split *within* existing runs, never across a refuge opening.
+        const runs = layout.id === "monaco" ?
+          [[0,640], [728,1060], [1810,2260], [2300,2810], [2950,length]].map(([from,to]) =>
+            run.indices.filter((i,j) => {
+              const station = i === 0 && j > 0 ? length : samples[i].dist;
+              return station >= from && station <= to;
+            })) :
+          [run.indices];
+        for (const indices of runs) {
+          if (indices.length < 2) continue;
+          const loop = run.closed && indices.length === n;
+          const mesh = stripGeometry(indices, loop, i => wallPoint(i, .18, 1),
+            i => wallPoint(i, .32, 3.76), () => 0xffffff, (_, k) => k*spacing/2.8);
+          group.add(new THREE.Mesh(mesh, fenceMat));
+          const cord = stripGeometry(indices, loop, i => wallPoint(i, .32, 3.72),
+            i => wallPoint(i, .32, 3.79), () => 0x626b71);
+          group.add(new THREE.Mesh(cord, flatMat));
+          const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.085, 2.94, .085),
+            new THREE.MeshStandardMaterial({ color: 0x50555b }), Math.ceil(indices.length/2));
+          const dummy = new THREE.Object3D();
+          for (let j = 0; j < indices.length; j += 2) {
+            dummy.position.copy(wallPoint(indices[j], .25, 2.4));
+            dummy.updateMatrix();
+            posts.setMatrixAt(j/2, dummy.matrix);
+          }
+          group.add(posts);
+        }
+      }
     }
   }
+  dress?.finish();
+  if (!bespoke && !runoff.zones.length && typeof window !== "undefined") addBrakingBoards(group, samples);
 
   // Bridge dressing where the track is elevated: side skirts and pillars
   const elevated = samples.some((s) => s.lift > 0.5);
@@ -307,8 +273,8 @@ export function buildTrack(layout) {
       const geo = stripGeometry(
         skirtIdx,
         false,
-        (i) => lateral(i, side * (halfWidth + 0.2), -1.1),
-        (i) => lateral(i, side * (halfWidth + 0.2), 0.05),
+        (i) => lateral(i, side * (samples[i].halfWidth + 1.4), -1.1),
+        (i) => lateral(i, side * (samples[i].halfWidth + 1.4), 0.01),
         () => "#c9c4b8"
       );
       group.add(
@@ -325,8 +291,8 @@ export function buildTrack(layout) {
     const underGeo = stripGeometry(
       skirtIdx,
       false,
-      (i) => lateral(i, halfWidth + 0.2, -1.1),
-      (i) => lateral(i, -(halfWidth + 0.2), -1.1),
+      (i) => lateral(i, samples[i].halfWidth + 1.4, -1.1),
+      (i) => lateral(i, -(samples[i].halfWidth + 1.4), -1.1),
       () => "#a8a294"
     );
     group.add(
@@ -360,45 +326,7 @@ export function buildTrack(layout) {
     }
   }
 
-  // Start/finish: checkered line + gantry
-  const start = samples[0];
-  const checkerCanvas = document.createElement("canvas");
-  checkerCanvas.width = 16;
-  checkerCanvas.height = 2;
-  const ctx = checkerCanvas.getContext("2d");
-  for (let x = 0; x < 16; x++)
-    for (let y = 0; y < 2; y++) {
-      ctx.fillStyle = (x + y) % 2 ? "#16181f" : "#f7f4ec";
-      ctx.fillRect(x, y, 1, 1);
-    }
-  const checkerTex = new THREE.CanvasTexture(checkerCanvas);
-  checkerTex.magFilter = THREE.NearestFilter;
-  const lineMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(layout.roadWidth, 1.6),
-    new THREE.MeshLambertMaterial({ map: checkerTex })
-  );
-  lineMesh.rotation.order = "YXZ";
-  lineMesh.rotation.y = Math.atan2(start.tangent.x, start.tangent.z);
-  lineMesh.rotation.x = -Math.PI / 2;
-  lineMesh.position.copy(start.pos).add(new THREE.Vector3(0, 0.03, 0));
-  group.add(lineMesh);
-
-  const gantry = new THREE.Group();
-  const postMat = new THREE.MeshLambertMaterial({ color: 0x23262e });
-  const beamMat = new THREE.MeshLambertMaterial({ color: theme.accent });
-  const gw = halfWidth + 2;
-  for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.5, 0.7), postMat);
-    post.position.copy(lateral(0, side * gw, 3.25));
-    post.castShadow = true;
-    gantry.add(post);
-  }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(gw * 2 + 0.7, 1.1, 0.9), beamMat);
-  beam.position.copy(start.pos).add(new THREE.Vector3(0, 6.2, 0));
-  beam.rotation.y = Math.atan2(start.tangent.x, start.tangent.z);
-  beam.castShadow = true;
-  gantry.add(beam);
-  group.add(gantry);
+  const setLights = typeof window === "undefined" ? null : addStartingGrid(group, layout, samples);
 
   // Spawn a few meters before the line so the first crossing starts the lap
   const spawnIndex = n - 5;
@@ -411,5 +339,5 @@ export function buildTrack(layout) {
     index: spawnIndex,
   };
 
-  return { group, samples, length, halfWidth, spawn, layout, runoff };
+  return { group, samples, length, halfWidth, spawn, layout, runoff, setLights };
 }

@@ -27,12 +27,16 @@ export function roadGroundHeight(samples, baseHeight, halfWidth) {
     if (!bins.has(key)) bins.set(key, []);
     bins.get(key).push(i);
   }
-  const full = halfWidth + 6;
-  const end = full + 12;
+  // Smooth the corridor out to the *local* verge instead of cutting a trench
+  // across the entire infield at the widest gravel trap's radius.
+  const radii = samples.map(s => Math.max(halfWidth, s.halfWidth ?? 0,
+    s.leftSurface ? s.leftBound ?? s.bound : 0,
+    s.rightSurface ? s.rightBound ?? s.bound : 0) + 6);
+  const end = Math.max(...radii) + 12;
   const reach = Math.ceil(end / cell) + 1;
   return (x, z) => {
     const base = baseHeight(x, z);
-    let nearest2 = end * end, roadY = base;
+    let nearest2 = end * end, roadY = base, full = halfWidth + 6;
     const bx = Math.floor(x / cell), bz = Math.floor(z / cell);
     for (let dx = -reach; dx <= reach; dx++) {
       for (let dz = -reach; dz <= reach; dz++) {
@@ -49,11 +53,12 @@ export function roadGroundHeight(samples, baseHeight, halfWidth) {
             const next = samples[(i + 1) % samples.length];
             const by = next.groundY ?? b.y - (next.lift ?? 0);
             roadY = ay + (by - ay) * t;
+            full = radii[i] + (radii[(i + 1) % samples.length] - radii[i]) * t;
           }
         }
       }
     }
-    const t = Math.max(0, Math.min(1, (Math.sqrt(nearest2) - full) / (end - full)));
+    const t = Math.max(0, Math.min(1, (Math.sqrt(nearest2) - full) / 12));
     return roadY + (base - roadY) * t * t * (3 - 2 * t);
   };
 }

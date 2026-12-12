@@ -1,0 +1,61 @@
+F1 KART — TIME TRIAL
+
+Car
+Veloce 26 is an original Blender model. Studio images are Cycles renders
+of the same car in five paint finishes. The car, banners and livery are
+fictional. This project is not endorsed by a team, promoter or governing body.
+
+Photography and foliage
+The following Poly Haven assets are distributed under CC0 1.0.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Sky images are cropped, resized and tone-mapped upper hemispheres, not
+photographs of the circuit locations or historical weather records.
+
+clear.webp  Kloofendal 48d Partly Cloudy (Pure Sky) — Greg Zaal and Jarod Guest
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+cloud.webp  Farm Field (Pure Sky) — Dimitrios Savva and Jarod Guest
+https://polyhaven.com/a/farm_field_puresky
+dusk.webp   Qwantani Dusk 2 (Pure Sky) — Greg Zaal and Jarod Guest
+https://polyhaven.com/a/qwantani_dusk_2_puresky
+night.webp  Qwantani Night (Pure Sky) — Greg Zaal and Jarod Guest
+https://polyhaven.com/a/qwantani_night_puresky
+
+Surface scans have been desaturated and rescaled for colour modulation.
+tarmac.webp    Asphalt Track — Dimitrios Savva
+https://polyhaven.com/a/asphalt_track
+turf.webp      Grass Ground — Charlotte Baglioni
+https://polyhaven.com/a/grass_ground
+sand.webp      Coast Sand 04 — Rob Tuytel and Dario Barresi
+https://polyhaven.com/a/coast_sand_04
+concrete.webp  Concrete Wall 003 — Dimitrios Savva and Rico Cilliers
+https://polyhaven.com/a/concrete_wall_003
+
+Foliage images are orthographic Blender renders of these CC0 models:
+broadleaf.webp  Tree Small 02 — Rico Cilliers
+https://polyhaven.com/a/tree_small_02
+fir.webp        Fir Sapling Medium — Rob Tuytel and Rico Cilliers
+https://polyhaven.com/a/fir_sapling_medium
+
+Satellite-derived road widths
+The separately replaceable widths/profiles.json is a modified data file,
+distributed under GNU LGPL v3. Source: TUM Chair of Automotive Technology,
+racetrack-database, 2021-09-18. Image processing by Andressa de Paula Suiti.
+https://github.com/TUMFTM/racetrack-database/tree/e59595d1f3573b30d1ded6a08984935b957688e0
+The source centreline coordinates in the CSVs are derived from OpenStreetMap
+© OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+The historical offsets are registered by closed-lap correlation, summed,
+filtered, corrected for width bias, bounded by circuit-specific estimates and
+resampled in centimetres. Not surveyed road edges or FIA race-day data.
+The original inputs Austin, Monza, Sakhir, SaoPaulo, Silverstone, Spa, Suzuka
+(.csv), source notes, LGPL and GPL terms are in this distribution's widths/
+directory. Replace the JSON to use a different profile. The supplied data
+comes without warranty. The project source includes scripts/bake-widths.py.
+
+Fonts
+Inter and Barlow Condensed are distributed under the SIL Open Font License.
+See inter-OFL.txt and barlow-condensed-OFL.txt alongside this file.
+
+For circuit and terrain sources see ../track-data-attribution.txt.

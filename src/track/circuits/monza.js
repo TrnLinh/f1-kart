@@ -7,6 +7,7 @@ export const circuit = {
   geography,
   timingId: geography.revision,
   surfaceDetail: true,
+  terrainOptions: { tint: 0x76864a },
   reconstruction: {
     label: 'Metric trace · coarse elevation · estimated park scenery',
     precision: 'Unsurveyed MIT centerline; inherited global DEM profile; synthetic surrounding ground',

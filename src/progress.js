@@ -3,6 +3,7 @@
 // Suzuka's figure-8 unambiguous: two branches can share the same XZ spot, but
 // only the one near the previous index is ever considered. Pure math, no
 // three.js — works on any {x,y,z} objects.
+import { wallDistance, vergeType } from "./track/sections.js";
 
 const WINDOW = 30;
 
@@ -60,6 +61,9 @@ export class TrackLocator {
       index: best,
       dist: mix(s.dist, segment === N - 1 ? this.length : next.dist) % this.length,
       lateral,
+      halfWidth: mix(s.halfWidth ?? 0, next.halfWidth ?? 0),
+      bound: mix(wallDistance(s, lateral) ?? 0, wallDistance(next, lateral) ?? 0),
+      verge: vergeType(s, lateral) === vergeType(next, lateral) ? vergeType(s, lateral) : undefined,
       height: center.y,
       grade: mix(s.grade ?? 0, next.grade ?? 0),
       tangent,

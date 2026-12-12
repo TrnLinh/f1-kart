@@ -3,6 +3,45 @@ import { makeNoiseTexture, makeGroundDetailTexture } from "./textures.js";
 import { rasterHeightAt, roadGroundHeight } from "./heightfield.js";
 import { runoffGroundHeight } from "./runoff.js";
 
+// Keep multi-kilometre triangles away from the camera's near plane. Clipping
+// a single quad underneath the car can put the horizon in front of the road
+// on flat circuits. The ring overlaps only the outer 12 m of the heightfield.
+function backgroundSkirt(width, depth) {
+  const geo = new THREE.PlaneGeometry(width + 2*FAR_MARGIN, depth + 2*FAR_MARGIN, 3, 3);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    if (i%4 === 1 || i%4 === 2) pos.setX(i,Math.sign(x)*(width/2-12));
+    if (i >= 4 && i < 12) pos.setY(i,Math.sign(y)*(depth/2-12));
+  }
+  const cells = Array.from(geo.index.array);
+  cells.splice(4*6,6); // remove the central cell
+  geo.setIndex(cells);
+  geo.rotateX(-Math.PI/2);
+  return geo;
+}
+
+function photographicGround(mat, layout, ready) {
+  if (typeof window === "undefined") return ready();
+  const urban = ["monaco", "jeddah", "singapore"].includes(layout.id);
+  const name = urban ? "concrete" : layout.theme.name === "desert" ? "sand" : "turf";
+  const photo = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}race/${name}.webp`, ready, undefined, ready);
+  photo.wrapS = photo.wrapT = THREE.RepeatWrapping;
+  photo.anisotropy = 8;
+  photo.channel = 1;
+  // Separate world UVs keep the detail at metre scale while retaining the
+  // large-scale colour texture and its subtle mottling.
+  mat.bumpMap = photo;
+  mat.bumpScale = urban ? .015 : .048;
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+      #include <map_fragment>
+      diffuseColor.rgb *= 0.22 + 0.97 * texture2D(bumpMap, vBumpMapUv).r;
+    `);
+  };
+  mat.customProgramCacheKey = () => "race-ground-photo";
+}
+
 function createRasterTerrain(trackData, theme, field) {
   const options = trackData.layout.terrainOptions ?? {};
   const tint = options.tint ?? theme.grass;
@@ -77,8 +116,7 @@ function createRasterTerrain(trackData, theme, field) {
   } else if (!texture && typeof document !== "undefined") {
     mat.map = makeNoiseTexture({ seed: 11, size: 256, floor: 0.86, blotches: 26 });
     mat.map.repeat.set(width / 24, depth / 24);
-    mat.bumpMap = makeGroundDetailTexture();
-    mat.bumpScale = options.bumpScale ?? 0.04;
+    pendingTextures.push(new Promise(resolve => photographicGround(mat, trackData.layout, resolve)));
   }
   const terrain = new THREE.Mesh(geo, mat);
   terrain.name = options.name ?? options.rasterLabel ?? `${trackData.layout.name} — terrain`;
@@ -87,8 +125,7 @@ function createRasterTerrain(trackData, theme, field) {
   const mesh = new THREE.Group();
   mesh.add(terrain);
   // Background below the crop. No invented elevation falloff near the road.
-  const farGeo = new THREE.PlaneGeometry(width + 5200, depth + 5200);
-  farGeo.rotateX(-Math.PI / 2);
+  const farGeo = backgroundSkirt(width, depth);
   const far = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: tint, roughness: 1 }));
   far.position.set(minX + width / 2, Math.min(...field.heights) - 10, minZ + depth / 2);
   mesh.add(far);
@@ -106,7 +143,7 @@ const CLAMP_FULL = 7; // corridor clamp at full strength this close to a sample�
 const CLAMP_NONE = 13; // …fading smoothly to zero by here
 // The heightfield only varies within FADE_END of the track (it is exactly 0
 // beyond), so the vertex budget goes to a fine inner plane that just covers
-// that band; a single flat quad below it carries the ground to the horizon.
+// that band; a flat skirt below it carries the ground to the horizon.
 // The inner cell must stay smaller than the 7-13 m clamp corridor, or mesh
 // triangles straddle it and interpolate hillside heights across the asphalt.
 const CELL = 7; // target inner grid cell size in meters
@@ -209,11 +246,8 @@ export function createTerrain(trackData, theme) {
   if (grassTex) grassTex.repeat.set(w / GRASS_TILE, h / GRASS_TILE);
   const GroundMaterial = detailed ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
   const mat = new GroundMaterial({ color: tint, map: grassTex });
-  if (detailed && grassTex) {
-    mat.bumpMap = makeGroundDetailTexture();
-    mat.bumpScale = trackData.layout.terrainOptions?.bumpScale ?? 0.04;
-    mat.roughness = 1;
-  }
+  const ready = detailed && grassTex ? new Promise(resolve =>
+    photographicGround(mat, trackData.layout, resolve)) : Promise.resolve();
   const farMat = new THREE.MeshLambertMaterial({ color: tint });
   farMat.color.multiplyScalar(0.93);
 
@@ -235,15 +269,13 @@ export function createTerrain(trackData, theme) {
   inner.position.set(cx, 0, cz);
   inner.receiveShadow = true;
 
-  // Beyond the fade band the terrain is identically 0, so the far field is a
-  // single flat quad slightly below the inner plane's flat rim.
-  const farGeo = new THREE.PlaneGeometry(w + 2 * FAR_MARGIN, h + 2 * FAR_MARGIN, 1, 1);
-  farGeo.rotateX(-Math.PI / 2);
+  // Beyond the fade band the terrain is identically 0.
+  const farGeo = backgroundSkirt(w, h);
   const far = new THREE.Mesh(farGeo, farMat);
   far.position.set(cx, -0.15, cz);
   far.receiveShadow = true;
 
   const mesh = new THREE.Group();
   mesh.add(inner, far);
-  return { mesh, heightAt };
+  return { mesh, heightAt, ready };
 }

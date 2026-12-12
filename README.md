@@ -1,19 +1,21 @@
 # F1 Kart — Time Trial
 
-A browser time-trial racing game with a Mario Kart-style chase camera and eleven
-Formula 1 circuit layouts, built with Three.js. Every circuit now uses metre-scale
-mapped geometry and detailed scenery. Spa retains its completed 2026 reconstruction;
-seven original circuits have been upgraded, with Lusail, COTA and Jeddah added.
+A browser time-trial racing game with eleven metre-scale Formula 1 circuit
+layouts, built with Three.js. Choose a paint finish for the original Veloce 26,
+inspect a circuit in 3D, and drive from chase or onboard cameras. Runtime models,
+photography, road profiles and fonts are local; no API key or Blender install is
+required to play.
 
 Terrain evidence varies by circuit: Spa, Silverstone, Suzuka and COTA use numeric
 regional terrain grids; other settings use explicitly labelled coarse or synthetic
 terrain. The 2026 target label does not establish surveyed race-day geometry.
 
-The [photo/map review](docs/tracks/photo-review-2026.md) records the latest
-source-supported surroundings pass across all eleven circuits: ten updated,
-completed Spa preserved. Monaco's Casino Square placement, ornate Casino and
-compact chicane apron are corrected. The menu preview now shows each circuit,
-terrain and surroundings, selected by hover or keyboard focus.
+The [onboard comparison](docs/tracks/onboard-environments.md) links the real
+qualifying laps for all eleven venues and explains the race-day scenery,
+spectator banks, colour changes, lighting and sightlines. The earlier
+[photo/map review](docs/tracks/photo-review-2026.md) records the original
+landmark work. The road, runoff and rendering changes below supersede the old
+uniform-width and graphics descriptions in individual track notes.
 
 ## Circuits
 
@@ -37,12 +39,14 @@ Track notes record source dates, licences, coordinate frames, assumptions and
 2026 event/layout verification. Scenery footprints, building details, road widths,
 kerbs, barriers, decorative pit lanes and timing lines remain approximate.
 
-The [width and runoff audit](docs/tracks/width-runoff-audit-2026.md) compares all
-eleven layouts with primary sources. Silverstone uses its published 15m average;
-Interlagos and Bahrain use the published 12m and 14m minimums. Local widths still
-vary in reality. Several named escape/gravel areas remain visual or unmodeled;
-Monaco's Nouvelle Chicane refuge is connected to the driving surface and invalidates
-laps used as shortcuts. The stylized car's transverse envelope is now 1.9m.
+The [width and runoff audit](docs/tracks/width-runoff-audit-2026.md) establishes
+the earlier reference ranges. Monza, Suzuka, Spa, Silverstone, COTA, Bahrain and
+Interlagos now use **variable** road widths from the historical TUM racetrack
+database. Monaco, Singapore, Jeddah and Lusail retain nominal widths. The
+[40 active runoff profiles](docs/tracks/corner-verges.md) across nine circuits
+are estimates based on real corner features. Leaving the kerb for one invalidates
+the lap; painted gravel still has gravel grip. These strips are not surveyed
+escape routes. Monaco retains its separate Nouvelle Chicane refuge.
 
 ## Running
 
@@ -51,8 +55,10 @@ npm install
 npm run dev
 ```
 
-Open the printed URL (default http://localhost:5173), pick a circuit, and go
-when the five red lights go out.
+Open the printed URL (default http://localhost:5173). Hover a circuit or use
+↑/↓ to select it. Click its row or press Enter to drive. Touch users can select
+a row, tap Start session and drive with the on-screen controls. Go when all
+five pairs of red lights on the timing bridge go out.
 
 ## Controls
 
@@ -61,15 +67,17 @@ when the five red lights go out.
 | ↑ / W | Accelerate |
 | ↓ / S | Brake / reverse |
 | ← → / A D | Steer |
+| C | Switch chase / onboard view |
 | R | Reset onto the track |
 | Esc | Pause (resume / restart / menu) |
 
 ## Features
 
-- Five-red-lights start, three sectors and live last/best-lap timing
+- In-world start lights, three sectors, rev strip and live last/best-lap timing
 - Saved best laps with separate namespaces for the metric reconstructions
 - Off-road slowdown, soft wall clamping and an animated minimap
-- Physical-scale asphalt/ground detail and setting-specific instanced scenery
+- Photo-based skies, car reflections, scanned surfaces, rubbered-in racing
+  lines, profiled kerbs and instanced foliage rendered from CC0 models
 - Live high/low graphics controls with reversible detail visibility
 - Per-circuit season, precision and source labels in the menu and HUD
 
@@ -80,6 +88,7 @@ npm test
 npm run build -- --emptyOutDir false
 npm run dev -- --host 127.0.0.1 --port 5199
 node scripts/check-tracks.mjs
+node scripts/check-circuit-previews.mjs
 node scripts/check-spa.mjs
 node scripts/check-track-switching.mjs
 node scripts/check-monaco-streets.mjs
@@ -88,8 +97,9 @@ node scripts/check-monaco-streets.mjs
 The build flag preserves existing output files. Browser checks need Chrome.
 `check-tracks.mjs` defaults to all eleven circuits; pass track IDs to check a
 subset. It validates fixed-step full laps, saved timing, real keyboard controls,
-terrain triangle heights at both asphalt edges, live high→low→high switching,
-and browser/asset errors. Screenshots and reports stay in ignored
+terrain triangle heights at both local asphalt edges, entry into each active
+runoff strip, invalidation and outer walls, live high→low→high switching,
+the onboard camera and browser/asset errors. Screenshots and reports stay in ignored
 `scratch/tracks-2026-v1/`. These lap times are development checks, not real F1
 performance or GPU benchmarks. `check-track-switching.mjs` tracks actual WebGL
 buffer/texture allocations through repeated circuit selections and menu returns,
@@ -116,6 +126,30 @@ Useful helpers:
 - `scripts/generate-layouts.mjs` is the historical compressed-layout generator;
   active geographic circuits use their separate bakes.
 
+## Rebuilding the race assets
+
+`assets/veloce-26.blend` is the editable car. In Blender 5.2 the script builds
+a separate scene and exports the GLB with named axles and no scene clearing.
+The first command regenerates both the `.blend` and `.glb`; the second writes
+the studio image. Append `--azure`, `--ice`, `--jade` or `--sun` after `--studio`
+for each other paint. Run the scripts in a separate Blender process.
+
+```bash
+blender -b --python-exit-code 1 -P scripts/build-veloce.py
+blender -b --python-exit-code 1 -P scripts/build-veloce.py -- --studio
+uv run scripts/bake-widths.py
+uv run scripts/bake-race-photos.py --fetch
+uv run scripts/bake-race-photos.py --tree --fetch
+blender -b --disable-autoexec scratch/race-photos/broadleaf.blend --python-exit-code 1 -P scripts/render-foliage.py
+blender -b --disable-autoexec scratch/race-photos/fir.blend --python-exit-code 1 -P scripts/render-foliage.py
+```
+
+The photo baker checks upstream MD5 values and caches sources under ignored
+`scratch/race-photos/`. The game loads only the optimized WebPs. The panoramas
+represent light conditions, not photographs of these venues. The foliage uses
+crossed cutouts with real branch silhouettes to keep triangle counts low.
+See [asset credits and licences](public/race/credits.txt).
+
 ## How it works
 
 Each mapped centreline feeds a closed Catmull-Rom spline, sampled roughly every
@@ -123,6 +157,19 @@ Each mapped centreline feeds a closed Catmull-Rom spline, sampled roughly every
 physics queries. A windowed segment locator interpolates height and progress
 continuously and distinguishes Suzuka's two crossing branches. Bridge deck lift
 stays separate from bare-earth terrain.
+
+The width bake registers the historical TUM and game traces by cyclic
+correlation of 8,192 equal-distance samples in the horizontal plane. Median
+registration residuals range from 0.7 m at Monza to 6.0 m at Bahrain; these
+are trace disagreements, **not** error bounds for the road edges. Only the
+sum of left/right offsets is transferred. Many historical widths fall below
+published limits, so the bake adjusts the 10th percentile toward the reference
+minimum by up to 2 m, or centres Silverstone on its published 15 m mean. It
+then bounds and smooths the full widths. The ~10 m station values in
+`public/race/widths/profiles.json` are centimetres, not centimetre accuracy.
+This file can be replaced independently of the game. Original inputs and
+licences are alongside it. Missing profiles fall back to nominal widths.
+New course revisions use separate lap keys, retaining old records.
 
 Each circuit owns its configuration, geographic data, scenery, source notice,
 bake, tests and notes. Shared terrain options handle imagery and imagery-free

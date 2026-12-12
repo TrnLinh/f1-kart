@@ -22,7 +22,8 @@ export const circuit = {
   },
   detailScenery: bahrainDetail,
   kerbColors: ['#bf312e', '#ece9dd'],
-  terrainOptions: { refinement: 2, tint: 0xc1a77a,
+  // Narrower display cells keep the synthetic ground under the widened road.
+  terrainOptions: { displayCellSize: 4, tint: 0xc1a77a,
     name: 'Bahrain — synthetic desert, road-derived coarse profile', detailTileSize: 4, bumpScale: 0.035 },
   theme: {
     name: 'desert', sky: 0x5d657f, grass: 0xc1a77a, wall: 0xe0dccb,

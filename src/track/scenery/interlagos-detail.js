@@ -1,6 +1,7 @@
 // Metric, deterministic estimates. No race-day layout, city footprint or
 // building height in this module is presented as mapped/surveyed geometry.
 import * as THREE from 'three';
+import { treeGeometry, treeMaterial } from './foliage.js';
 import { footprintClear, foundation } from './interlagos-foundations.js';
 
 const COLORS = [0xc7b89d, 0xd4cbbb, 0xa88162, 0xb99b80, 0xaab0a4, 0xb4a092];
@@ -21,12 +22,11 @@ export function interlagosDetail(ctx) {
     concrete: material(0xb9b8a9), pale: material(0xdbd8c8), steel: material(0x67746c, .48, .6),
     roof: material(0x8c9987, .7, .25), door: material(0x747b75, .7, .2),
     dark: material(0x263b3c,.6), glass: material(0x577c86,.25,.25),
-    trunk: material(0x665640), leaf: material(0x4a6c42), urban: material(0xffffff),
+    leaf: treeMaterial(ctx), urban: material(0xffffff),
     seats: material(0xffffff), terracotta: material(0x866b53),
   };
   const unitBox = new THREE.BoxGeometry(1,1,1);
-  const unitCrown = new THREE.IcosahedronGeometry(1,1);
-  const unitTrunk = new THREE.CylinderGeometry(.75,1,1,5);
+  const unitCrown = treeGeometry();
   function instance(key, geo, mat, pos, scale, angle=0, color=null, high=false) {
     const batchKey = `${key}:${high}`;
     if (!batches.has(batchKey)) batches.set(batchKey,{geo,mat,rows:[],high});
@@ -176,9 +176,8 @@ export function interlagosDetail(ctx) {
     // Keep the estimated stand zones clear too.
     if(standSites.some(([d])=>Math.hypot(x-at(d).pos.x,z-at(d).pos.z)<70)) continue;
     const y=groundAt(x,z),h=7+rand()*8,r=3+rand()*2;
-    instance('tree-trunk',unitTrunk,mats.trunk,[x,y+h*.35,z],[.5,h*.7,.5]);
-    instance('tree-crown',unitCrown,mats.leaf,[x,y+h*.73,z],[r,h*.35,r],rand()*Math.PI,0x426a3d);
-    if(trees%3===0) instance('tree-crown',unitCrown,mats.leaf,[x+1.4,y+h*.6,z-1],[r*.8,h*.25,r*.8],rand()*Math.PI,0x59794a);
+    instance('tree-crown',unitCrown,mats.leaf,[x,y,z],[r*2,h,r*2],rand()*Math.PI,0xecfff4);
+    if(trees%3===0) instance('tree-crown',unitCrown,mats.leaf,[x+1.4,y-.2,z-1],[r*1.6,h*.68,r*1.6],rand()*Math.PI,0xe9ebc7);
     trees++;
   }
   for(const [key,b] of batches) {

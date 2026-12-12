@@ -135,6 +135,8 @@ function grandstand(ctx, distance, side, length, highBatch) {
   }
   if (!place(ctx, stand, sampleAt(ctx, distance), side, 78, length + 5, depth + 3)) return;
   stand.updateMatrixWorld(true);
+  for (let row = 0; row < 11; row++)
+    ctx.seatRow?.(stand, length, ((row-5)*2.4-.12)*side, 1.29+row*.74);
   for (let row = 0; row < 11; row++) for (let col = 0; col < Math.floor(length / 1.15); col++) {
     const x = -length/2 + 0.7 + col * 1.15;
     transformedBatch(highBatch, stand, [0.65, 0.16, 0.65], [x, 1.28 + row*0.74, (row-5)*2.4*side], row % 3 ? maroon : white, `seat-${row%3}`);
@@ -201,28 +203,6 @@ function floodlights(ctx, batches, high) {
   }
 }
 
-function runoff(ctx) {
-  const materials = [0x39767a, 0x7b2446].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide }));
-  const geoParts = [[], []];
-  const half = ctx.layout.roadWidth/2;
-  for (let i=0; i<ctx.n; i++) {
-    const s=ctx.samples[i], t=ctx.samples[(i+1)%ctx.n];
-    // Continuous thin painted escape strips. Expanded segments on selected
-    // outside curves are estimates, kept inside the playable road boundary.
-    for (const side of [-1,1]) {
-      const expansion=THREE.MathUtils.smoothstep(s.curvature,0.006,0.014);
-      const a=half+1.8, b=Math.min(s.bound-0.6, a+4+9*expansion);
-      const p = (v,off) => [v.pos.x+v.normal.x*off*side, v.pos.y+0.005, v.pos.z+v.normal.z*off*side];
-      const corners=[p(s,a),p(s,b),p(t,a),p(t,b)], dest=geoParts[(Math.floor(s.dist/95)+1)%2];
-      for (const j of [0,1,2,1,3,2]) dest.push(...corners[j]);
-    }
-  }
-  geoParts.forEach((vertices,i) => {
-    const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
-    const mesh=new THREE.Mesh(geo,materials[i]);mesh.name="Lusail estimated teal / maroon runoff paint"; mesh.receiveShadow=true;ctx.group.add(mesh);
-  });
-}
-
 function landscaping(ctx, batches) {
   const trunkMat = new THREE.MeshStandardMaterial({ color:0x796443,roughness:1 });
   const greenMat = new THREE.MeshStandardMaterial({ color:0x4a6150,roughness:1 });
@@ -256,7 +236,7 @@ export function qatarDetail(ctx) {
   const high=new THREE.Group();high.name="Lusail high-tier seats / facade / light pools";
   ctx.group.add(high);ctx.qualityGroups.push(high);high.visible=ctx.quality!=="low";
   const baseBatch=new Batches(ctx.group), highBatch=new Batches(high);
-  runoff(ctx);pitComplex(ctx,high,highBatch,baseBatch);
+  pitComplex(ctx,high,highBatch,baseBatch);
   grandstand(ctx,-210,-1,112,highBatch);grandstand(ctx,-75,-1,112,highBatch);grandstand(ctx,60,-1,112,highBatch);
   grandstand(ctx,610,-1,90,highBatch);grandstand(ctx,1450,-1,78,highBatch);
   mediaCentre(ctx,high);lusailHill(ctx);
