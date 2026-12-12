@@ -6,6 +6,6 @@ export const circuit = {
     light:{hemiSky:0xc7dcf2,hemiGround:0x49545c,hemiIntensity:1.25,sunColor:0xd4e6ff,sunIntensity:1.75}},
   targetSeason:2026,reconstruction:{...geography.reconstruction,precision:'Pinned unsurveyed MIT centerline in metres; original flat coastal setting and architectural estimates'},
   credits:{label:'bacinger / MIT · estimated coastal scenery',url:'https://github.com/bacinger/f1-circuits',attributionUrl:'./track-data-attribution.txt'},
-  points:geography.points,geography,timingId:geography.revision,detailScenery:jeddahDetail,surfaceDetail:true,kerbColors:['#d64234','#e5e4da'],
+  points:geography.points,geography,timingId:geography.revision,detailScenery:jeddahDetail,surfaceDetail:true,kerbColors:['#168857','#f0efe7'],
   terrainOptions:{refinement:2,tint:0x686c6c,name:'Jeddah — synthetic coastal ground (no measured DEM)',detailTileSize:4},
 };

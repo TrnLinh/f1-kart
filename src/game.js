@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { buildTrack } from "./track/builder.js";
-import { createCarMesh, CarPhysics } from "./car.js";
+import { drivingSurface, KERB_WIDTH } from "./track/sections.js";
+import { CarPhysics } from "./car.js";
+import { createRaceCar } from "./render/veloce.js";
 import { createInput } from "./input.js";
 import { ChaseCamera } from "./chaseCamera.js";
 import { TrackLocator } from "./progress.js";
@@ -8,9 +10,8 @@ import { LapTimer, loadBest, saveBest } from "./timing.js";
 import { Hud } from "./hud.js";
 import { addScenery } from "./track/scenery/index.js";
 import { createTerrain } from "./track/terrain.js";
-import { createSkyDome, deriveSkyColors } from "./render/sky.js";
+import { createSkyDome, deriveSkyColors, raceEnvironment, skyFor } from "./render/sky.js";
 
-const KERB_REACH = 1.4;
 const CAR_HALF_WIDTH = 0.95;
 
 // One racing session on one track: scene, physics, timing, HUD, F1 start
@@ -20,7 +21,7 @@ export class Game {
     uiRoot,
     renderer,
     layout,
-    { onExit, pipeline, quality = "high", onQualityChange } = {}
+    { onExit, pipeline, quality = "high", onQualityChange, paint = layout.theme.accent } = {}
   ) {
     this.renderer = renderer;
     this.pipeline = pipeline ?? { render: (s, c) => renderer.render(s, c), quality };
@@ -32,7 +33,19 @@ export class Game {
     this.scene = new THREE.Scene();
     this.scene.background = deriveSkyColors(layout.theme).horizon;
     this.scene.fog = new THREE.FogExp2(layout.theme.fog, layout.theme.fogDensity ?? 0.0012);
-    this.sky = createSkyDome(layout.theme);
+    const preset = skyFor(layout.id);
+    this.car = createRaceCar(paint);
+    this.sky = createSkyDome(layout.theme, preset, map => {
+      this.car.ready.then(() => {
+        if (this.disposed) return;
+        this.environment = raceEnvironment(map, preset);
+        this.car.group.traverse(obj => {
+          if (!obj.material?.isMeshStandardMaterial) return;
+          obj.material.envMap = this.environment;
+          obj.material.needsUpdate = true;
+        });
+      });
+    });
     this.scene.add(this.sky);
 
     this.track = buildTrack(layout);
@@ -45,17 +58,25 @@ export class Game {
     this.scene.add(this.scenery.group);
 
     const light = {
-      hemiSky: 0xffffff,
-      hemiGround: 0x667755,
-      hemiIntensity: 1.15,
-      sunColor: 0xfff4e0,
-      sunIntensity: 2.1,
+      hemiSky: 0xd2e2ff,
+      hemiGround: 0x85786a,
+      hemiIntensity: 1.38,
+      sunColor: 0xffefda,
+      sunIntensity: preset === "cloud" ? 1.94 : 2.68,
       ...(layout.theme.light ?? {}),
     };
     this.scene.add(
       new THREE.HemisphereLight(light.hemiSky, light.hemiGround, light.hemiIntensity)
     );
     this.sun = new THREE.DirectionalLight(light.sunColor, light.sunIntensity);
+    this.sunOffset = preset === "night" ? new THREE.Vector3(68, 226, 45) :
+      new THREE.Vector3(164, preset === "dusk" ? 84 : 196, 86);
+    // Fill light from the opposite side of the circuit's floodlight towers.
+    if (preset === "night" || preset === "dusk") {
+      const fill = new THREE.DirectionalLight(0xe2eeff, 1.28);
+      fill.position.set(-4, 6, -2);
+      this.scene.add(fill);
+    }
     this.sun.castShadow = true;
     const shadowSize = this.pipeline.quality === "high" ? 2048 : 1024;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
@@ -64,20 +85,20 @@ export class Game {
       this.sun.shadow.bias = -0.00008;
     }
     Object.assign(this.sun.shadow.camera, {
-      left: -90,
-      right: 90,
-      top: 90,
-      bottom: -90,
+      left: -55,
+      right: 55,
+      top: 55,
+      bottom: -55,
       far: 500,
     });
     this.scene.add(this.sun, this.sun.target);
 
-    this.car = createCarMesh({ body: this.layout.theme.accent });
     this.scene.add(this.car.group);
 
     this.physics = new CarPhysics();
     this.locator = new TrackLocator(this.track.samples, this.track.length);
-    this.input = createInput();
+    this.hud = new Hud(uiRoot, layout, this.track.samples);
+    this.input = createInput(this.hud.el.querySelector(".touch-controls"));
     this.input.onPause(() => this.#togglePause());
 
     this.camera = new THREE.PerspectiveCamera(
@@ -87,8 +108,10 @@ export class Game {
       3000
     );
     this.chase = new ChaseCamera(this.camera);
+    this.input.onCamera(() => {
+      if (this.state !== "paused") this.chase.toggle();
+    });
 
-    this.hud = new Hud(uiRoot, layout, this.track.samples);
     this.bestMs = loadBest(layout.timingId ?? layout.id);
     this.hud.setTimes({ current: 0, last: null, best: this.bestMs });
 
@@ -111,6 +134,7 @@ export class Game {
     this.lightsOn = 0;
     this.lightsClock = 0;
     this.lightsHold = 0.4 + Math.random() * 0.7;
+    this.track.setLights(0);
     this.hud.showLights(0);
   }
 
@@ -119,6 +143,7 @@ export class Game {
       this.state = this.stateBeforePause;
       this.overlay.classList.remove("show");
     } else if (this.state === "running" || this.state === "lights") {
+      this.input.clear();
       this.stateBeforePause = this.state;
       this.state = "paused";
       this.overlay.classList.add("show");
@@ -179,8 +204,6 @@ export class Game {
   }
 
   update(dt) {
-    this.sky.position.copy(this.camera.position);
-
     if (this.state === "paused") {
       this.pipeline.render(this.scene, this.camera);
       return;
@@ -193,10 +216,12 @@ export class Game {
       const target = Math.min(5, Math.floor(this.lightsClock / 0.75));
       if (target !== this.lightsOn) {
         this.lightsOn = target;
+        this.track.setLights(target);
         this.hud.showLights(target);
       }
       if (this.lightsClock > 5 * 0.75 + this.lightsHold) {
         this.state = "running";
+        this.track.setLights(0);
         this.hud.hideLights();
       }
     }
@@ -219,24 +244,16 @@ export class Game {
     }
 
     const beforeRunoff = this.track.runoff.at(this.physics.position.x, this.physics.position.z);
-    const absLat = Math.abs(at.lateral);
-    const surface =
-      beforeRunoff || absLat <= this.track.halfWidth
-        ? "road"
-        : absLat <= this.track.halfWidth + KERB_REACH
-          ? "kerb"
-          : "grass";
-
-    this.physics.update(state, dt, surface);
+    this.physics.update(state, dt, beforeRunoff ? "road" : drivingSurface(at));
     at = this.locator.update(this.physics.position);
     let runoff = this.track.runoff.at(this.physics.position.x, this.physics.position.z);
-    if (runoff && Math.abs(at.lateral) > this.track.halfWidth + KERB_REACH && !this.lapInvalid) {
+    if ((runoff || at.verge) && Math.abs(at.lateral) > at.halfWidth + KERB_WIDTH && !this.lapInvalid) {
       this.lapInvalid = true;
       this.hud.setLapValid(false);
     }
 
     // Soft wall: clamp position, kill outward velocity, scrub some speed
-    const bound = this.track.samples[at.index].bound - CAR_HALF_WIDTH;
+    const bound = at.bound - CAR_HALF_WIDTH;
     if ((runoff || beforeRunoff) && Math.abs(at.lateral) > bound) {
       // Follow the refuge's outer wall instead of snapping the car back to the
       // racing line. Its open mouth permits a normal return to the road.
@@ -268,7 +285,7 @@ export class Game {
       }
     }
 
-    if (runoff && Math.abs(at.lateral) > this.track.halfWidth + KERB_REACH)
+    if (runoff && Math.abs(at.lateral) > at.halfWidth + KERB_WIDTH)
       this.physics.position.y = runoff.heightAt(this.physics.position.x, this.physics.position.z);
     else if (this.layout.geography) this.physics.position.y = at.height;
     else this.physics.position.y +=
@@ -319,25 +336,24 @@ export class Game {
     this.car.group.rotation.set(pitch, this.physics.heading, 0);
     this.car.group.rotation.z =
       this.physics.steerSmooth * Math.min(1, this.physics.speed / 40) * 0.07;
-    const roll = (this.physics.forwardSpeed / 0.46) * dt;
+    const roll = (this.physics.forwardSpeed / this.car.radius) * dt;
     for (const w of this.car.wheels) w.rotation.x += roll;
     for (const p of this.car.frontPivots)
       p.rotation.y = this.physics.steerSmooth * 0.35;
+    if (this.car.signal) this.car.signal.emissiveIntensity = state.brake ? 5 : .6;
 
-    this.sun.position.set(
-      this.physics.position.x + 120,
-      this.physics.position.y + 200,
-      this.physics.position.z + 60
-    );
+    this.sun.position.copy(this.physics.position).add(this.sunOffset);
     this.sun.target.position.copy(this.physics.position);
 
     this.chase.update(
       this.physics.position,
       this.physics.heading,
       this.physics.speed,
-      dt
+      dt,
+      pitch
     );
     this.layout.fitCamera?.(this.camera,this.track.samples,this.scenery.group.userData,this.chase.look);
+    this.sky.position.copy(this.camera.position);
 
     // HUD
     const kmh = this.physics.forwardSpeed * 3.6;
@@ -347,15 +363,22 @@ export class Game {
         : this.physics.speed < 0.5
           ? "N"
           : String(Math.min(8, 1 + Math.floor(this.physics.speed / 9.5)));
-    this.hud.setSpeed(kmh, gear);
+    const inGear = Math.max(0, (Number(gear) || 1) - 1) * 9.5;
+    const revs = Math.min(1, (inGear ? .52 : .09) +
+      (this.physics.speed - inGear) / 9.5 * (inGear ? .48 : .91));
+    this.hud.setSpeed(kmh, gear, revs);
     if (this.state === "running")
       this.hud.setTimes({ current: this.timer.currentMs });
-    this.hud.updateMinimap(this.physics.position.x, this.physics.position.z);
+    this.hud.updateMinimap(this.physics.position.x, this.physics.position.z,
+      this.state === "lights" ? 0 : at.dist / this.track.length);
 
     this.pipeline.render(this.scene, this.camera);
   }
 
   dispose() {
+    this.disposed = true;
+    this.car.dispose();
+    this.environment?.dispose();
     this.scenery.dispose();
     this.input.dispose();
     this.hud.dispose();

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { TRACKS, trackById } from "./track/layouts.js";
+import { loadCrossSections } from "./track/sections.js";
 import { Game } from "./game.js";
 import { createMenu } from "./menu.js";
 import { createPipeline } from "./render/pipeline.js";
@@ -36,18 +37,19 @@ function showMenu() {
   game = null;
   renderer.clear();
   renderer.domElement.style.display = "none";
-  menu = createMenu(ui, (layout) => startGame(layout), {
+  menu = createMenu(ui, startGame, {
     quality: pipeline.quality,
     onQualityChange: setQuality,
   });
 }
 
-function startGame(layout) {
+function startGame(layout, paint) {
   menu?.dispose();
   menu = null;
   renderer.domElement.style.display = "";
   game = new Game(ui, renderer, layout, {
     onExit: showMenu,
+    paint,
     pipeline,
     quality: pipeline.quality,
     onQualityChange: setQuality,
@@ -96,12 +98,14 @@ function attachAutopilot(g) {
     while (dh < -Math.PI) dh += 2 * Math.PI;
     const steer = Math.max(-1, Math.min(1, dh * 2.5));
     let cMax = 0;
-    for (let k = 5; k < 80; k++)
-      cMax = Math.max(cMax, samples[(i + k) % n].curvature * (1 - k / 170));
-    let vTarget = 78;
+    // Keep the apex speed until the rear has cleared the corner. Previously
+    // the test driver accelerated 15m before the apex and rode the outer wall.
+    for (let k = -5; k < 65; k++)
+      cMax = Math.max(cMax, samples[(i + k + n) % n].curvature * (1 - Math.max(0, k) / 125));
+    let vTarget = 6;
     for (let v = 78; v > 6; v -= 2) {
       const yaw = 2.6 / (1 + (v / 26) ** 1.4);
-      if (yaw / v >= cMax * 1.15) {
+      if (yaw / v >= cMax * 1.55) {
         vTarget = v;
         break;
       }
@@ -128,6 +132,8 @@ renderer.setAnimationLoop(() => {
 
 window.__game = () => game;
 
-const bootTrack = trackById(params.get("track"));
-if (bootTrack) startGame(bootTrack);
-else showMenu();
+loadCrossSections(TRACKS).then(() => {
+  const bootTrack = trackById(params.get("track"));
+  if (bootTrack) startGame(bootTrack);
+  else showMenu();
+});

@@ -1,7 +1,7 @@
 // Authored Monza park scenery. Positions/dimensions are visual estimates,
-// not digitized footprints. No image or commercial 3D model is embedded.
+// not digitized footprints. Tree silhouettes are CC0 Blender bakes.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { treeGeometry, treeMaterial } from './foliage.js';
 import { monzaPhotoLandmarks } from './monza-photo-landmarks.js';
 
 const standard = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
@@ -24,36 +24,11 @@ function instanceBoxes(group, material, placements, name) {
   group.add(mesh);
   return mesh;
 }
-function crownGeometry(type) {
-  const parts = [];
-  const lobes = type ? [[-1.9, 8.5, 0, 3.7, 4, 3.1], [1.8, 9, 0.6, 3.7, 4.2, 3.5],
-    [0, 12, -0.5, 3.2, 3.6, 3.1]] : [[-1.4, 7, -1, 2.9, 3.2, 2.8],
-    [1.6, 8.3, 0.8, 2.7, 3.5, 3], [0, 10.9, -0.2, 2.6, 3, 2.5]];
-  for (const [x, y, z, sx, sy, sz] of lobes) {
-    const geo = new THREE.IcosahedronGeometry(1, 1), p = geo.attributes.position;
-    const colors = [];
-    for (let i = 0; i < p.count; i++) {
-      const shade = 0.84 + p.getY(i) * 0.13;
-      const wobble = 1 + Math.sin(p.getX(i) * 12 + p.getZ(i) * 19) * 0.075;
-      p.setXYZ(i, p.getX(i) * wobble, p.getY(i) * wobble, p.getZ(i) * wobble);
-      colors.push(shade, shade, shade * 0.92);
-    }
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geo.scale(sx, sy, sz); geo.translate(x, y, z); parts.push(geo);
-  }
-  const result = mergeGeometries(parts);
-  result.computeVertexNormals();
-  parts.forEach(g => g.dispose());
-  return result;
-}
-
 function forest(ctx, reservations, high) {
   const group = new THREE.Group(); group.name = high ? 'Monza — dense forest detail' : 'Monza — mature broadleaf park';
-  const foliage = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1 });
-  const bark = standard(0x65523d), shrubMat = standard(0x4a6131);
-  const trunk = new THREE.CylinderGeometry(0.3, 0.53, 8.4, 6); trunk.translate(0, 4.2, 0);
-  const shrub = new THREE.IcosahedronGeometry(1, 1); shrub.scale(1.8, 0.9, 1.6); shrub.translate(0, 0.8, 0);
-  const crowns = [crownGeometry(0), crownGeometry(1)];
+  const foliage = treeMaterial(ctx);
+  const shrub = treeGeometry(5, 3, -1.2);
+  const crowns = [treeGeometry(11, 14), treeGeometry(14, 16)];
   const patches = new Map(), placed = [];
   const limit = high ? 1600 : 1700;
   for (let attempt = 0; attempt < limit * 20 && placed.length < limit; attempt++) {
@@ -62,7 +37,8 @@ function forest(ctx, reservations, high) {
     const offset = s.bound + 14 + ctx.rand() ** 0.72 * (high ? 220 : 170);
     const x = s.pos.x + s.normal.x * offset * side + (ctx.rand() - 0.5) * 70;
     const z = s.pos.z + s.normal.z * offset * side + (ctx.rand() - 0.5) * 70;
-    if (!ctx.isClear(x, z, 8) || reservations.some(r => Math.hypot(x - r.x, z - r.z) < r.radius)) continue;
+    if (!ctx.isClear(x, z, 8) || ctx.nearBank?.(x,z) ||
+        reservations.some(r => Math.hypot(x - r.x, z - r.z) < r.radius)) continue;
     const type = ctx.rand() < 0.6 ? 0 : 1;
     const key = `${Math.floor(x / 400)},${Math.floor(z / 400)},${type}`;
     if (!patches.has(key)) patches.set(key, { type, points: [] });
@@ -71,18 +47,15 @@ function forest(ctx, reservations, high) {
     placed.push(p); patches.get(key).points.push(p);
   }
   const dummy = new THREE.Object3D(), color = new THREE.Color();
-  // Crowns remain spatially culled; cheap trunks/undergrowth use one batch
-  // per tier so species splits do not triple the draw-call count.
-  const trunks = new THREE.InstancedMesh(trunk, bark, placed.length);
-  const undergrowth = new THREE.InstancedMesh(shrub, shrubMat, placed.length);
-  let trunkIndex = 0, bushes = 0;
+  const undergrowth = new THREE.InstancedMesh(shrub, foliage, placed.length);
+  let bushes = 0;
   for (const { type, points } of patches.values()) {
     const foliageMesh = new THREE.InstancedMesh(crowns[type], foliage, points.length);
     points.forEach((p, i) => {
       dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.rotation, 0);
       dummy.scale.set(p.size, p.size * p.stretch, p.size); dummy.updateMatrix();
-      foliageMesh.setMatrixAt(i, dummy.matrix); trunks.setMatrixAt(trunkIndex++, dummy.matrix);
-      color.setHSL(0.23 + p.tint * 0.08, 0.24 + p.tint * 0.09, 0.17 + p.tint * 0.07);
+      foliageMesh.setMatrixAt(i, dummy.matrix);
+      color.setRGB(.66+p.tint*.6, .7+p.tint*.48, .75+p.tint*.22);
       foliageMesh.setColorAt(i, color);
       if (p.tint < 0.45 && ctx.isClear(p.x + 4, p.z + 3, 3)) {
         dummy.position.set(p.x + 4, ctx.groundAt(p.x + 4, p.z + 3), p.z + 3);
@@ -93,8 +66,8 @@ function forest(ctx, reservations, high) {
     foliageMesh.castShadow = foliageMesh.receiveShadow = true;
     group.add(foliageMesh);
   }
-  trunks.castShadow = true; undergrowth.count = bushes;
-  group.add(trunks, undergrowth);
+  undergrowth.count = bushes;
+  group.add(undergrowth);
   group.userData.treeCount = placed.length;
   // Kept for clearance and deterministic reproducibility checks, no live mutation.
   group.userData.placements = placed.map(p => [p.x, p.z, p.size]);
@@ -172,6 +145,22 @@ function stand(ctx, reservations, distance, side, length = 70) {
   }
   instanceBoxes(g, concrete, risers, 'Grandstand separate terrace risers');
   instanceBoxes(g, seats, seatRows, 'Individual red grandstand seats');
+  const audience = seatRows.filter((_, i) => i%2 === 0 && Math.sin(i*97) > -.85);
+  const bodies = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .156, .62, 6), standard(0xffffff), audience.length);
+  const heads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.132, 0), standard(0xffffff), audience.length);
+  const shirts = [0xca2223, 0x22263b, 0xb51212, 0xf4dfd2, 0xffbe28, 0xdc2d26, 0x28518c];
+  const dummy = new THREE.Object3D(), color = new THREE.Color();
+  audience.forEach(({ position: [x,y,z] }, i) => {
+    const scale = 1+.1*Math.sin(i*9);
+    dummy.scale.set(1, scale, 1);
+    dummy.position.set(x, y+.38, z);
+    dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix);
+    bodies.setColorAt(i, color.set(shirts[Math.floor(Math.abs(Math.sin(i*63))*6.99)]));
+    dummy.position.y += .43*scale; dummy.position.z += .04;
+    dummy.updateMatrix(); heads.setMatrixAt(i, dummy.matrix);
+    heads.setColorAt(i, color.set([0xac7b5f, 0xd8a47b, 0x80513c, 0xc49677][i%4]));
+  });
+  g.add(bodies, heads);
   instanceBoxes(g, structure, supports, 'Grandstand ground supports');
   instanceBoxes(g, structure, trusses, 'Roof beams');
   box(g, roofing, [length + 6, 0.42, 26], [0, 13.3, 0]);

@@ -2,6 +2,7 @@
 // Dimensions, positions and lighting are estimates; no official imagery,
 // architectural model, race branding or LED video is redistributed.
 import * as THREE from 'three';
+import { wallDistance } from '../sections.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeNoiseTexture, makeGroundDetailTexture } from '../textures.js';
 
@@ -204,6 +205,7 @@ function grandstand(ctx, reservations, high, distance, side, length, name) {
   const seats = material(0xffffff), risers = [], seatBodies = [], seatColors = [], legs = [];
   for (let row = 0; row < 12; row++) {
     const y = 1.2 + row * 0.7, z = 12.4 - row * 2.15;
+    ctx.seatRow?.(g, length, z+.1, y+.25);
     risers.push({ position: [0, y - 0.2, z], scale: [length, 0.35, 2.15] });
     const cols = Math.floor(length / 0.78);
     for (let col = 0; col < cols; col++) {
@@ -375,8 +377,9 @@ function catchFences(ctx, high) {
   }
   const posts=[],beams=[],pos=[],uv=[],indices=[];
   for(let i=0;i<ctx.n;i+=4)for(const side of [-1,1]){
-    const a=ctx.samples[i],b=ctx.samples[(i+4)%ctx.n],off=a.bound+0.8;
-    const p=a.pos.clone().addScaledVector(a.normal,off*side),q=b.pos.clone().addScaledVector(b.normal,off*side);
+    const a=ctx.samples[i],b=ctx.samples[(i+4)%ctx.n];
+    const p=a.pos.clone().addScaledVector(a.normal,(wallDistance(a,side)+.8)*side);
+    const q=b.pos.clone().addScaledVector(b.normal,(wallDistance(b,side)+.8)*side);
     if(!ctx.isClear(p.x,p.z,0.35)||!ctx.isClear(q.x,q.z,0.35))continue;
     const ay=ctx.groundAt(p.x,p.z),by=ctx.groundAt(q.x,q.z),o=pos.length/3;
     posts.push({position:[p.x,ay+1.7,p.z],scale:[0.07,3.4,0.07]});

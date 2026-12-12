@@ -44,16 +44,14 @@ try {
   await page.goto(base, { waitUntil: 'networkidle' });
   const reports = [];
   for (const id of ids) {
-    const index = await page.evaluate(async id => {
-      const { TRACKS } = await import('/src/track/layouts.js');
-      return TRACKS.findIndex(t => t.id === id);
-    }, id);
-    assert(index >= 0, `Unknown circuit: ${id}`);
-    await page.locator('.track-card').nth(index).click();
+    const card = page.locator(`.track-card[data-track="${id}"]`);
+    assert.equal(await card.count(), 1, `Unknown circuit: ${id}`);
+    await card.click();
     await page.waitForFunction(id => window.__game()?.layout.id === id, id);
+    await page.waitForFunction(() => !!window.__game()?.environment);
     const active = await page.evaluate(async () => {
       const g = window.__game();
-      await g.scenery.ready;
+      await Promise.all([g.scenery.ready, g.terrain.ready, g.car.ready]);
       g.state = 'paused';
       g.pipeline.render(g.scene, g.camera);
       window.__resourceRenderer = g.renderer;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { treeGeometry, treeMaterial } from './foliage.js';
 import { suzukaFootprintClear, suzukaPhotoLandmarks } from './suzuka-photo-landmarks.js';
 
 // Original metre-scale landmark approximations. Positions/footprints are estimates,
@@ -67,6 +68,7 @@ export function suzukaDetail(ctx) {
   if(stand){const {group,high}=stand;
     const seats=new THREE.InstancedMesh(boxGeo,mat(0xffffff),12*230);const seatDummy=new THREE.Object3D();high.add(seats);
     for(let row=0;row<12;row++){box(group,-12+row*2,1+row*0.7,0,2.2,0.9,290,0xc7c8c5);
+      ctx.seatRow?.(group,290,12.45-row*2,1.61+row*.7,-Math.PI/2);
       for(let seat=0;seat<230;seat++){seatDummy.position.set(-12+row*2,1.75+row*0.7,-143+seat*1.25);seatDummy.scale.set(0.8,0.5,0.85);seatDummy.updateMatrix();seats.setMatrixAt(row*230+seat,seatDummy.matrix);seats.setColorAt(row*230+seat,new THREE.Color((Math.floor(seat/20)+row)%3===0?0xd53c35:0xe8ece8));}}
     box(group,0,13,0,35,0.7,300,0xe3e5e3);
     for(let z=-140;z<=140;z+=20){groundedPost(group,15,z,13,.7);groundedPost(high,-14,z,13,.6);groundedPost(group,-12,z,1);groundedPost(group,10,z,8.7);}
@@ -94,20 +96,20 @@ export function suzukaDetail(ctx) {
   for(let attempt=0,accepted=0;attempt<10000&&accepted<1600;attempt++){
     const x=ctx.bounds.minX+ctx.rand()*(ctx.bounds.maxX-ctx.bounds.minX),z=ctx.bounds.minZ+ctx.rand()*(ctx.bounds.maxZ-ctx.bounds.minZ);
     // Forest is a setting approximation; avoid asphalt and complete landmark footprints.
-    if(!ctx.isClear(x,z,14)||anchors.some(a=>Math.hypot(a.x-x,a.z-z)<a.r+8))continue;
+    if(!ctx.isClear(x,z,14)||ctx.nearBank?.(x,z)||anchors.some(a=>Math.hypot(a.x-x,a.z-z)<a.r+8))continue;
     const key=`${Math.floor(x/160)},${Math.floor(z/160)}`;
     if(!bins.has(key))bins.set(key,[]);bins.get(key).push({x,z,y:ctx.groundAt(x,z),h:7+ctx.rand()*8,r:3+ctx.rand()*3,a:ctx.rand()*6.28});accepted++;
   }
-  const trunkGeo=new THREE.CylinderGeometry(0.23,0.45,1,6),crownGeo=new THREE.IcosahedronGeometry(1,1),shrubGeo=new THREE.IcosahedronGeometry(1,0);
+  const crownGeo=treeGeometry(),shrubGeo=treeGeometry(2.5,2.1,-1.45),leaves=treeMaterial(ctx);
   const dummy=new THREE.Object3D();
   for(const [key,trees] of bins){
-    const trunks=new THREE.InstancedMesh(trunkGeo,mat(0x6e5945),trees.length),crowns=new THREE.InstancedMesh(crownGeo,mat(0x426b3c),trees.length),shrubs=new THREE.InstancedMesh(shrubGeo,mat(0x657944),trees.length*2);
-    trunks.name=`Suzuka trunks ${key}`;crowns.name=`Suzuka mixed canopy ${key}`;shrubs.name=`Suzuka undergrowth ${key}`;
+    const crowns=new THREE.InstancedMesh(crownGeo,leaves,trees.length),shrubs=new THREE.InstancedMesh(shrubGeo,leaves,trees.length*2);
+    crowns.name=`Suzuka mixed canopy ${key}`;shrubs.name=`Suzuka undergrowth ${key}`;
     trees.forEach((t,i)=>{
-      dummy.position.set(t.x,t.y+t.h*0.3,t.z);dummy.rotation.set(0,t.a,0);dummy.scale.set(1,t.h*0.6,1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
-      dummy.position.y=t.y+t.h*0.72;dummy.scale.set(t.r,t.h*0.4,t.r*0.85);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);crowns.setColorAt(i,new THREE.Color().setHSL(0.25+ctx.rand()*0.08,0.28,0.23+ctx.rand()*0.12));
+      dummy.position.set(t.x,t.y-.1,t.z);dummy.rotation.set(0,t.a,0);dummy.scale.set(t.r*2.3,t.h,t.r*2);dummy.updateMatrix();
+      crowns.setMatrixAt(i,dummy.matrix);crowns.setColorAt(i,new THREE.Color(.7+ctx.rand()*.48,.78+ctx.rand()*.39,1));
       for(let j=0;j<2;j++){const x=t.x+Math.cos(t.a+j*2)*4,z=t.z+Math.sin(t.a+j*2)*4;dummy.position.set(x,ctx.groundAt(x,z)+0.8,z);dummy.scale.set(1.7,1.2,1.6);dummy.updateMatrix();shrubs.setMatrixAt(i*2+j,dummy.matrix);}
     });
-    trunks.castShadow=crowns.castShadow=true;crowns.receiveShadow=true;ctx.group.add(trunks,crowns);detail.add(shrubs);
+    crowns.castShadow=true;ctx.group.add(crowns);detail.add(shrubs);
   }
 }

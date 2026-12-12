@@ -1,6 +1,7 @@
 // Original architectural estimates and procedural materials. No map artwork,
 // image tile, proprietary city model, surveyed footprint or terrain is used.
 import * as THREE from 'three';
+import { wallDistance } from '../sections.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import geography from '../data/jeddah-2026.json';
 import { addJeddahMarina } from './jeddah-marina.js';
@@ -120,6 +121,7 @@ export function jeddahGrandstand(ctx,high,sites,distance,side,length=90) {
   // rows, seat backs and rear supports recede together toward +side*z.
   for(let row=0;row<9;row++) {
     const z=side*(-12+row*2.6),h=1.3+row*.9;
+    ctx.seatRow?.(g,length,z-side*.1,h+.26);
     steps.push({pos:[0,h-.15,z],scale:[length,.3,2.6]});
     for(let col=0;col<Math.floor(length/.8);col++) {
       if(col%26<2)continue;
@@ -225,7 +227,7 @@ function trackside(ctx,high,sites) {
   const panelGeo=new THREE.PlaneGeometry(1,1);panelGeo.attributes.uv.array.set([0,1,6,1,0,0,6,0]);
   for(let i=0;i<ctx.n;i+=4)for(const side of [-1,1]) {
     const s=ctx.samples[i],next=ctx.samples[(i+4)%ctx.n];
-    const a=s.pos.clone().addScaledVector(s.normal,side*(s.bound+.34)),b=next.pos.clone().addScaledVector(next.normal,side*(next.bound+.34));
+    const a=s.pos.clone().addScaledVector(s.normal,side*(wallDistance(s,side)+.34)),b=next.pos.clone().addScaledVector(next.normal,side*(wallDistance(next,side)+.34));
     const x=(a.x+b.x)/2,z=(a.z+b.z)/2,length=Math.hypot(b.x-a.x,b.z-a.z);
     // Roadside fixtures intentionally sit at the collision boundary. Check
     // their complete extents against asphalt (including all other branches),
@@ -237,7 +239,7 @@ function trackside(ctx,high,sites) {
   }
   batch(ctx.group,steel,posts,'Catch-fence boundary posts');batch(high,fenceMat,panels,'Thin grid catch-fence panels',panelGeo);
   for(let i=0;i<ctx.n;i+=18)for(const side of [-1,1]) {
-    const s=ctx.samples[i],off=s.bound+5.5,x=s.pos.x+s.normal.x*off*side,z=s.pos.z+s.normal.z*off*side;
+    const s=ctx.samples[i],off=wallDistance(s,side)+5.5,x=s.pos.x+s.normal.x*off*side,z=s.pos.z+s.normal.z*off*side;
     const angle=Math.atan2(s.normal.x,s.normal.z);
     if(!onLand(x,z,3)||!footprintClear(ctx.samples,x,z,4.8,4.8,angle,.15)||sites.some(p=>Math.hypot(x-p.x,z-p.z)<Math.hypot(p.w,p.d)/2+4))continue;
     const y=ctx.groundAt(x,z),toward=-side;

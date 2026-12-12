@@ -22,7 +22,14 @@ export function createPipeline(renderer, { quality = "high" } = {}) {
     composer.setPixelRatio(renderer.getPixelRatio());
     renderPass = new RenderPass(null, null); // scene/camera set per render()
     composer.addPass(renderPass);
-    composer.addPass(new UnrealBloomPass(size.clone(), 0.35, 0.4, 0.85));
+    const bloom = new UnrealBloomPass(size.clone(), 0.35, 0.4, 0.85);
+    // A single non-finite HDR sample can otherwise spread across the entire
+    // blur pyramid (reproduced on approach to Roggia in the onboard camera).
+    const filter = bloom.materialHighPassFilter;
+    filter.fragmentShader = filter.fragmentShader.replace("vec3 luma =", `
+      if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.0);
+      vec3 luma =`);
+    composer.addPass(bloom);
     composer.addPass(new OutputPass()); // tone map + sRGB
     composer.addPass(new SMAAPass(size.x, size.y)); // AA after tone mapping
   }

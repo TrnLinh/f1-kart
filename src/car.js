@@ -173,8 +173,10 @@ const REVERSE_TOP = 9;
 
 const SURFACES = {
   road: { grip: 1.0, accel: 1.0, top: 1.0, drag: 0 },
-  kerb: { grip: 0.92, accel: 0.95, top: 1.0, drag: 0.1 },
-  grass: { grip: 0.7, accel: 0.35, top: 0.42, drag: 2.2 },
+  kerb: { grip: 0.92, accel: 0.95, top: 1.0, drag: 0 },
+  paved: { grip: 0.88, accel: 0.75, top: 0.83, drag: 0.06 },
+  gravel: { grip: 0.54, accel: 0.24, top: 0.28, drag: 0.58 },
+  grass: { grip: 0.7, accel: 0.35, top: 0.42, drag: 0.18 },
 };
 
 // Arcade kinematic model: heading turns with speed-scaled steering, and the
@@ -217,7 +219,7 @@ export class CarPhysics {
       if (this.fwd > 0.5) a -= input.brake * BRAKE;
       else a -= input.brake * ACCEL * 0.6; // reverse
     }
-    a -= (ACCEL / (TOP_SPEED * TOP_SPEED)) * this.fwd * Math.abs(this.fwd);
+    a -= (ACCEL / (TOP_SPEED * TOP_SPEED)) * this.fwd * Math.abs(this.fwd) + surf.drag * this.fwd;
     this.fwd += a * dt;
     // over the surface cap (e.g. just drove onto grass): bleed speed fast
     if (this.fwd > cap) this.fwd += (cap - this.fwd) * Math.min(1, dt * 2.5);

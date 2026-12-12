@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { wallDistance } from "./sections.js";
 
 // Approximate barrier placement follows the existing gameplay boundary.
 // The folded steel profile, separate posts and open mesh give it real depth.
@@ -28,14 +29,15 @@ function railGeometry(samples, side, profile, tile = 3) {
   return geometry;
 }
 
-function fenceTexture() {
+export function fenceTexture() {
+  if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const g = canvas.getContext("2d");
-  g.strokeStyle = "rgba(170,184,181,0.8)";
-  g.lineWidth = 1.25;
+  g.strokeStyle = "rgba(145,157,159,0.72)";
+  g.lineWidth = 1.15;
   // A seamless diamond weave, with plenty of clear space between wires.
-  for (let x = -256; x <= 512; x += 32) {
+  for (let x = -256; x <= 512; x += 16) {
     g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 256, 256); g.stroke();
     g.beginPath(); g.moveTo(x, 0); g.lineTo(x - 256, 256); g.stroke();
   }
@@ -84,10 +86,10 @@ export function addSpaBarriers(group, samples) {
   posts.count = p; fencePosts.count = f;
   posts.castShadow = true;
   group.add(posts, fencePosts);
-  addBrakingBoards(group, samples);
+  if (typeof document !== "undefined") addBrakingBoards(group, samples);
 }
 
-function addBrakingBoards(group, samples) {
+export function addBrakingBoards(group, samples) {
   const corners = [];
   let last = -200;
   for (let i = 0; i < samples.length; i++) {
@@ -112,14 +114,17 @@ function addBrakingBoards(group, samples) {
     for (let k = 0; k < corners.length; k++) {
       const i = (corners[k] - Math.round(distance / samples[1].dist) + samples.length) % samples.length;
       const s = samples[i];
-      dummy.position.set(s.pos.x + s.normal.x * (s.bound - 0.5), s.pos.y + 2.55,
-        s.pos.z + s.normal.z * (s.bound - 0.5));
+      const apex = samples[corners[k]];
+      const side = samples[(corners[k]+6)%samples.length].tangent.dot(apex.normal) > 0 ? -1 : 1;
+      const offset = side * (wallDistance(s, side) + .06);
+      dummy.position.set(s.pos.x + s.normal.x * offset, s.pos.y + 2.55,
+        s.pos.z + s.normal.z * offset);
       dummy.rotation.set(0, Math.atan2(s.tangent.x, s.tangent.z) + Math.PI, 0);
       dummy.updateMatrix(); boards.setMatrixAt(k, dummy.matrix);
       dummy.position.y = s.pos.y + 1.1;
       dummy.updateMatrix(); posts.setMatrixAt(p++, dummy.matrix);
     }
-    boards.name = `Spa — ${distance}m braking boards (approximate)`;
+    boards.name = `${distance}m braking boards (approximate)`;
     group.add(boards);
   }
   posts.castShadow = true;

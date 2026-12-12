@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import data from '../data/singapore-2026.json';
 import { addSingaporeBayfront } from './singapore-bayfront.js';
+import { wallDistance } from '../sections.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 function batches(parent) {
@@ -122,13 +123,14 @@ export function singaporeDetail(ctx) {
   for(let i=0;i<ctx.n;i+=9) {
     const s=ctx.samples[i], t=ctx.samples[(i+9)%ctx.n], angle=Math.atan2(s.tangent.x,s.tangent.z);
     for(const side of [-1,1]) {
-      const off=(s.bound+0.6)*side, x=s.pos.x+s.normal.x*off, z=s.pos.z+s.normal.z*off;
+      const off=(wallDistance(s,side)+0.6)*side, x=s.pos.x+s.normal.x*off, z=s.pos.z+s.normal.z*off;
+      const nextOff=(wallDistance(t,side)+0.6)*side;
       b.box(mats.steel,x,s.pos.y+2.1,z,0.095,4.2,0.095);
       for(const h of [1.8,2.5,3.2,3.9]) {
-        fence.push(new THREE.Vector3(x,s.pos.y+h,z),new THREE.Vector3(t.pos.x+t.normal.x*(t.bound+0.6)*side,t.pos.y+h,t.pos.z+t.normal.z*(t.bound+0.6)*side));
+        fence.push(new THREE.Vector3(x,s.pos.y+h,z),new THREE.Vector3(t.pos.x+t.normal.x*nextOff,t.pos.y+h,t.pos.z+t.normal.z*nextOff));
       }
       // Two lines of lights supply the distinctive urban race rhythm.
-      const lightOff=(s.bound+2)*side, lx=s.pos.x+s.normal.x*lightOff,lz=s.pos.z+s.normal.z*lightOff;
+      const lightOff=(wallDistance(s,side)+2)*side, lx=s.pos.x+s.normal.x*lightOff,lz=s.pos.z+s.normal.z*lightOff;
       a.box(mats.steel,lx,s.pos.y+5.5,lz,0.25,11,0.25);
       a.box(mats.steel,lx-s.normal.x*side*1.2,s.pos.y+10.9,lz-s.normal.z*side*1.2,2.8,0.18,0.18,Math.atan2(-s.normal.z,s.normal.x));
       for(const d of [-0.65,0.65])a.box(mats.white,lx-s.normal.x*side*2+s.tangent.x*d,s.pos.y+10.8,lz-s.normal.z*side*2+s.tangent.z*d,0.65,0.15,1.0,angle);

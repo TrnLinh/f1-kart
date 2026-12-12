@@ -28,12 +28,43 @@ export function deriveSkyColors(theme) {
 
 const DOME_RADIUS = 1800; // inside the camera far plane (3000)
 
-// Back-side sphere with the gradient baked into vertex colors. Using a
-// built-in material (not ShaderMaterial) keeps tone mapping consistent
-// between the direct render path and the composer's OutputPass.
-export function createSkyDome(theme) {
+export function skyFor(id) {
+  if (["singapore", "qatar", "jeddah"].includes(id)) return "night";
+  if (id === "bahrain") return "dusk";
+  if (["spa", "silverstone", "suzuka"].includes(id)) return "cloud";
+  return "clear";
+}
+
+// The photo has no scenery below the horizon. Build a smaller, complete
+// reflection probe for the car, with a dark track and a bright pit-wall band.
+export function raceEnvironment(sky, preset) {
+  const probe = document.createElement("canvas");
+  probe.width = 512;
+  probe.height = 256;
+  const ctx = probe.getContext("2d");
+  ctx.fillStyle = "#242731";
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.save();
+  ctx.translate(512, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(sky.image, 0, 0, 512, 128);
+  ctx.restore();
+  ctx.fillStyle = "#474950";
+  ctx.fillRect(0, 128, 512, 19);
+  if (preset === "night" || preset === "dusk") {
+    ctx.fillStyle = "#daeaff";
+    for (let i = 0; i < 512; i += 64) ctx.fillRect(i, 76, 47, 9);
+  }
+  const map = new THREE.CanvasTexture(probe);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.mapping = THREE.EquirectangularReflectionMapping;
+  return map;
+}
+
+// Keep the gradient while the local panorama decodes and on asset failure.
+export function createSkyDome(theme, preset, onLoad) {
   const { top, horizon } = deriveSkyColors(theme);
-  const geo = new THREE.SphereGeometry(DOME_RADIUS, 24, 15);
+  const geo = new THREE.SphereGeometry(DOME_RADIUS, 64, 40);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
@@ -54,6 +85,21 @@ export function createSkyDome(theme) {
     })
   );
   dome.frustumCulled = false;
-  dome.renderOrder = -1; // draw first, everything else paints over it
+  dome.renderOrder = -1;
+  dome.rotation.y = -1;
+  if (preset) {
+    const texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}race/${preset}.webp`, map => {
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.repeat.y = 2;
+      map.offset.y = -1;
+      dome.material.map = map;
+      dome.material.vertexColors = false;
+      if (preset === "night") dome.material.color.setRGB(.28, .5, 1);
+      if (preset === "clear") dome.material.color.setRGB(.76, .91, 1.16);
+      dome.material.needsUpdate = true;
+      onLoad?.(map);
+    });
+    dome.material.userData.textures = [texture];
+  }
   return dome;
 }

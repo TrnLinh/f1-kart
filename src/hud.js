@@ -9,25 +9,40 @@ export class Hud {
     this.el = document.createElement("div");
     this.el.className = "hud";
     this.el.innerHTML = `
-      <div class="hud-track">${layout.flag} <span>${layout.name}${seasonLabel(layout) ? ` · ${seasonLabel(layout)}` : ""}</span></div>
-      ${creditMarkup(layout)}
       <canvas class="hud-map" width="200" height="200"></canvas>
       <div class="hud-speed">
+        <div class="rpm"></div>
         <div class="hud-kmh">0</div>
         <div class="hud-kmh-label">km/h</div>
         <div class="hud-gear">N</div>
       </div>
       <div class="hud-times">
+        <div class="hud-track">${layout.flag} <span>${layout.name}</span> <small>${seasonLabel(layout)}</small></div>
+        <div class="sectors"><i></i><i></i><i></i></div>
         <div class="hud-time-row hud-current">0:00.000</div>
         <div class="hud-time-row"><span>LAST</span><b class="hud-last">--:--.---</b></div>
         <div class="hud-time-row"><span>BEST</span><b class="hud-best">--:--.---</b></div>
       </div>
       <div class="hud-toast"></div>
       <div class="hud-banner"></div>
-      <div class="hud-lights">
-        ${'<div class="light"></div>'.repeat(5)}
+      <div class="hud-lights" role="status">Launch when the lights go out</div>
+      ${creditMarkup(layout)}
+      <div class="hud-hint"><kbd>C</kbd> Camera <kbd>R</kbd> Reset <kbd>Esc</kbd> Pause</div>
+      <div class="touch-controls">
+        <div class="touch-tools">
+          <button data-control="camera">View</button>
+          <button data-control="r">Reset</button>
+          <button data-control="pause" aria-label="Pause">Ⅱ</button>
+        </div>
+        <div class="touch-steering">
+          <button data-control="a" aria-label="Steer left">←</button>
+          <button data-control="d" aria-label="Steer right">→</button>
+        </div>
+        <div class="touch-pedals">
+          <button data-control="s">Brake</button>
+          <button data-control="w">Gas</button>
+        </div>
       </div>
-      <div class="hud-hint">↑ accelerate&nbsp;&nbsp;↓ brake&nbsp;&nbsp;←→ steer&nbsp;&nbsp;R reset&nbsp;&nbsp;Esc pause</div>
     `;
     root.appendChild(this.el);
 
@@ -38,7 +53,9 @@ export class Hud {
     this.best = this.el.querySelector(".hud-best");
     this.toast = this.el.querySelector(".hud-toast");
     this.banner = this.el.querySelector(".hud-banner");
-    this.lights = [...this.el.querySelectorAll(".light")];
+    this.lights = this.el.querySelector(".hud-lights");
+    this.rpm = this.el.querySelector(".rpm");
+    this.sectors = [...this.el.querySelectorAll(".sectors i")];
     this.map = this.el.querySelector(".hud-map");
 
     // Precompute minimap transform + backdrop path
@@ -57,8 +74,6 @@ export class Hud {
     this.mapBack.width = 200;
     this.mapBack.height = 200;
     const b = this.mapBack.getContext("2d");
-    b.strokeStyle = "rgba(255,255,255,0.9)";
-    b.lineWidth = 4;
     b.lineJoin = "round";
     b.beginPath();
     samples.forEach((s, i) => {
@@ -66,9 +81,14 @@ export class Hud {
       i === 0 ? b.moveTo(x, y) : b.lineTo(x, y);
     });
     b.closePath();
+    b.strokeStyle = "rgba(6,12,20,.68)";
+    b.lineWidth = 8;
+    b.stroke();
+    b.strokeStyle = "#fafafa";
+    b.lineWidth = 4;
     b.stroke();
     const [sx, sy] = this.mapPt(samples[0].pos.x, samples[0].pos.z);
-    b.fillStyle = "#ffca28";
+    b.fillStyle = "#ffffff";
     b.beginPath();
     b.arc(sx, sy, 4, 0, Math.PI * 2);
     b.fill();
@@ -77,14 +97,10 @@ export class Hud {
     this.bannerTimer = null;
   }
 
-  setSpeed(kmh, gearLabel) {
+  setSpeed(kmh, gearLabel, revs) {
     this.kmh.textContent = String(Math.round(Math.abs(kmh)));
-    if (gearLabel !== this.gear.textContent) {
-      this.gear.textContent = gearLabel;
-      this.gear.classList.remove("shift");
-      void this.gear.offsetWidth; // restart the animation
-      this.gear.classList.add("shift");
-    }
+    this.rpm.style.setProperty("--revs", `${Math.round(revs * 100)}%`);
+    if (gearLabel !== this.gear.textContent) this.gear.textContent = gearLabel;
   }
 
   setTimes({ current, last, best }) {
@@ -131,24 +147,29 @@ export class Hud {
   }
 
   showLights(count) {
-    this.el.querySelector(".hud-lights").classList.add("show");
-    this.lights.forEach((l, i) => l.classList.toggle("on", i < count));
+    this.lights.classList.add("show");
+    this.lights.setAttribute("aria-label", `${count} of 5 red lights`);
   }
 
   hideLights() {
-    this.el.querySelector(".hud-lights").classList.remove("show");
+    this.lights.classList.remove("show");
   }
 
-  updateMinimap(x, z) {
+  updateMinimap(x, z, progress) {
+    const sector = Math.floor(progress*3);
+    if (sector !== this.sector) {
+      this.sector = sector;
+      this.sectors.forEach((el, i) => el.classList.toggle("active", i === sector));
+    }
     const ctx = this.map.getContext("2d");
     ctx.clearRect(0, 0, 200, 200);
     ctx.drawImage(this.mapBack, 0, 0);
     const [px, py] = this.mapPt(x, z);
     ctx.fillStyle = "#e5322e";
     ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(px, py, 5, 0, Math.PI * 2);
+    ctx.arc(px, py, 6.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
